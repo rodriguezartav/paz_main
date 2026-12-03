@@ -18,6 +18,8 @@ export interface Guest {
   diet: Diet
   arrival_date: string
   departure_date: string
+  check_in_time: string | null
+  check_out_time: string | null
   room: string | null
   bed: string | null
   status: GuestStatus

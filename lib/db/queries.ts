@@ -330,6 +330,29 @@ export async function deleteRecipe(id: string): Promise<void> {
 }
 
 // Guest mutations
+export async function createGuest(
+  guest: Pick<Guest, 'name' | 'email' | 'gender' | 'diet' | 'guest_type' | 'arrival_date' | 'departure_date' | 'check_in_time' | 'check_out_time'> &
+    Partial<Pick<Guest, 'whatsapp' | 'nationality' | 'age' | 'emergency_contact' | 'nightly_rate' | 'notes'>>
+): Promise<Guest> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('guests')
+    .insert({
+      ...guest,
+      status: 'upcoming',
+      check_in_completed: false,
+      release_accepted: false,
+      health_insurance_confirmed: false,
+      media_release_accepted: false,
+      orientation_completed: false,
+    })
+    .select()
+    .single()
+
+  if (error) throw error
+  return data
+}
+
 export async function updateGuest(id: string, updates: Partial<Omit<Guest, 'id' | 'created_at' | 'updated_at'>>): Promise<Guest> {
   const supabase = await createClient()
   const { data, error } = await supabase

@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { GuestCard } from '@/components/guests/guest-card'
 import { CheckInForm } from '@/components/guests/check-in-form'
 import { PaymentCard } from '@/components/guests/payment-card'
+import { NewGuestDialog } from '@/components/guests/new-guest-dialog'
 import type { Guest, Payment } from '@/lib/types'
 
 interface GuestsPageClientProps {
@@ -16,9 +17,12 @@ export function GuestsPageClient({ guestsWithPayments }: GuestsPageClientProps) 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">Guests</h1>
-        <p className="text-muted-foreground">Manage guests and check-ins</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-foreground">Guests</h1>
+          <p className="text-muted-foreground">Manage guests and check-ins</p>
+        </div>
+        <NewGuestDialog />
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">

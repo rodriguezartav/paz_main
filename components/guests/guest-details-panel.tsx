@@ -45,6 +45,16 @@ function formatDate(dateString: string): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
+function toTimeInput(value: string | null, fallback: string): string {
+  return value ? value.slice(0, 5) : fallback
+}
+
+function formatTime(value: string | null, fallback: string): string {
+  const [h, m] = toTimeInput(value, fallback).split(':').map(Number)
+  const period = h >= 12 ? 'PM' : 'AM'
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${period}`
+}
+
 function formatCurrency(amount: number, currency: string): string {
   if (currency === 'CRC') {
     return `₡${amount.toLocaleString()}`
@@ -64,6 +74,8 @@ export function GuestDetailsPanel({ guest, payment, rooms = [], bills = [] }: Gu
   const [showEditStayDialog, setShowEditStayDialog] = useState(false)
   const [editArrivalDate, setEditArrivalDate] = useState(guest.arrival_date)
   const [editDepartureDate, setEditDepartureDate] = useState(guest.departure_date)
+  const [editCheckInTime, setEditCheckInTime] = useState(toTimeInput(guest.check_in_time, '15:00'))
+  const [editCheckOutTime, setEditCheckOutTime] = useState(toTimeInput(guest.check_out_time, '11:00'))
   const [editGuestType, setEditGuestType] = useState<GuestType>(guest.guest_type || 'resident')
   const [editGuestSince, setEditGuestSince] = useState(guest.guest_since || '')
   const [editNightlyRate, setEditNightlyRate] = useState<number | null>(guest.nightly_rate)
@@ -143,6 +155,8 @@ export function GuestDetailsPanel({ guest, payment, rooms = [], bills = [] }: Gu
   const openEditStayDialog = () => {
     setEditArrivalDate(guest.arrival_date)
     setEditDepartureDate(guest.departure_date)
+    setEditCheckInTime(toTimeInput(guest.check_in_time, '15:00'))
+    setEditCheckOutTime(toTimeInput(guest.check_out_time, '11:00'))
     setEditGuestType(guest.guest_type || 'resident')
     setEditGuestSince(guest.guest_since || '')
     setEditNightlyRate(guest.nightly_rate)
@@ -155,6 +169,8 @@ export function GuestDetailsPanel({ guest, payment, rooms = [], bills = [] }: Gu
       await updateGuestStayAction(guest.id, {
         arrival_date: editArrivalDate,
         departure_date: editDepartureDate,
+        check_in_time: editCheckInTime || null,
+        check_out_time: editCheckOutTime || null,
         guest_type: editGuestType,
         guest_since: editGuestSince || null,
         nightly_rate: editNightlyRate,
@@ -242,6 +258,7 @@ export function GuestDetailsPanel({ guest, payment, rooms = [], bills = [] }: Gu
                 <div>
                   <p className="text-sm text-muted-foreground">Arrival</p>
                   <p className="text-card-foreground">{formatDate(guest.arrival_date)}</p>
+                  <p className="text-sm text-muted-foreground">Check-in {formatTime(guest.check_in_time, '15:00')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -249,6 +266,7 @@ export function GuestDetailsPanel({ guest, payment, rooms = [], bills = [] }: Gu
                 <div>
                   <p className="text-sm text-muted-foreground">Departure</p>
                   <p className="text-card-foreground">{formatDate(guest.departure_date)}</p>
+                  <p className="text-sm text-muted-foreground">Check-out {formatTime(guest.check_out_time, '11:00')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -652,6 +670,24 @@ export function GuestDetailsPanel({ guest, payment, rooms = [], bills = [] }: Gu
                   type="date"
                   value={editDepartureDate}
                   onChange={(e) => setEditDepartureDate(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="check_in_time">Check-in Time</Label>
+                <Input
+                  id="check_in_time"
+                  type="time"
+                  value={editCheckInTime}
+                  onChange={(e) => setEditCheckInTime(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="check_out_time">Check-out Time</Label>
+                <Input
+                  id="check_out_time"
+                  type="time"
+                  value={editCheckOutTime}
+                  onChange={(e) => setEditCheckOutTime(e.target.value)}
                 />
               </div>
             </div>
