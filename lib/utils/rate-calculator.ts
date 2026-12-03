@@ -1,9 +1,9 @@
-import type { RateRule, ResidentPriceModifier, RateApplicationType, RateRoomType, ResidentType } from '@/lib/types'
+import type { RateRule, GuestPriceModifier, RateApplicationType, RateRoomType, GuestType } from '@/lib/types'
 
 export interface RateCalculationInput {
   nights: number
   roomType: RateRoomType
-  residentType: ResidentType  // 'resident' | 'volunteer' | 'retreat'
+  guestType: GuestType  // 'resident' | 'volunteer' | 'retreat'
 }
 
 export interface RateCalculationResult {
@@ -13,7 +13,7 @@ export interface RateCalculationResult {
   finalRate: number
   totalCost: number
   nights: number
-  modifier: ResidentPriceModifier | null
+  modifier: GuestPriceModifier | null
   modifierDescription: string | null
   rateName: string
   rateRule: RateRule | null
@@ -35,23 +35,23 @@ export interface RateCalculationError {
 }
 
 /**
- * Determines the application type based on resident type and length of stay
+ * Determines the application type based on guest type and length of stay
  * - Volunteers always use volunteer rates
  * - Stays < 8 nights use retreat rates
- * - Stays >= 8 nights use resident rates
+ * - Stays >= 8 nights use guest rates
  */
 export function determineApplicationType(
-  residentType: ResidentType,
+  guestType: GuestType,
   nights: number
 ): RateApplicationType {
   // Volunteers always use volunteer rates regardless of stay length
-  if (residentType === 'volunteer') {
+  if (guestType === 'volunteer') {
     return 'volunteer'
   }
   
-  // For residents and retreat guests, determine based on stay length
+  // For guests and retreat guests, determine based on stay length
   // Less than 8 nights = retreat rate
-  // 8+ nights = resident rate
+  // 8+ nights = guest rate
   if (nights < 8) {
     return 'retreat'
   }
@@ -88,14 +88,14 @@ export function findMatchingRateRule(
 
 /**
  * Finds the applicable price modifier based on number of nights
- * Only applies to resident application type
+ * Only applies to guest application type
  */
 export function findApplicableModifier(
-  modifiers: ResidentPriceModifier[],
+  modifiers: GuestPriceModifier[],
   nights: number,
   applicationType: RateApplicationType
-): ResidentPriceModifier | null {
-  // Modifiers only apply to resident rates (8+ nights)
+): GuestPriceModifier | null {
+  // Modifiers only apply to guest rates (8+ nights)
   if (applicationType !== 'resident') {
     return null
   }
@@ -120,7 +120,7 @@ export function findApplicableModifier(
  */
 export function calculateAdjustment(
   baseRate: number,
-  modifier: ResidentPriceModifier
+  modifier: GuestPriceModifier
 ): number {
   if (modifier.adjustment_type === 'percentage') {
     return baseRate * (modifier.adjustment_value / 100)
@@ -135,21 +135,21 @@ export function calculateAdjustment(
 export function calculateRate(
   input: RateCalculationInput,
   rates: RateRule[],
-  modifiers: ResidentPriceModifier[]
+  modifiers: GuestPriceModifier[]
 ): RateCalculationResult | RateCalculationError {
-  const { nights, roomType, residentType } = input
+  const { nights, roomType, guestType } = input
   
   // Validate input
-  if (nights <= 0 || !roomType || !residentType) {
+  if (nights <= 0 || !roomType || !guestType) {
     return {
       error: true,
-      message: 'Invalid input: nights must be positive, and room/resident type must be specified',
+      message: 'Invalid input: nights must be positive, and room/guest type must be specified',
       code: 'INVALID_INPUT'
     }
   }
   
-  // Determine application type based on resident type and stay length
-  const applicationType = determineApplicationType(residentType, nights)
+  // Determine application type based on guest type and stay length
+  const applicationType = determineApplicationType(guestType, nights)
   
   // Find matching rate rule
   const rateRule = findMatchingRateRule(rates, applicationType, roomType)
@@ -164,7 +164,7 @@ export function calculateRate(
   
   const baseRate = rateRule.base_nightly_rate
   
-  // Find applicable modifier (only for resident rates)
+  // Find applicable modifier (only for guest rates)
   const modifier = findApplicableModifier(modifiers, nights, applicationType)
   
   let finalRate = baseRate

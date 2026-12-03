@@ -6,7 +6,7 @@ import {
   updateIngredientStock, 
   bulkUpdateIngredientStock,
   getShoppingRelevantIngredients,
-  getActiveResidentsForDateRange,
+  getActiveGuestsForDateRange,
   getMealsWithPrepDateInRange
 } from '@/lib/db/queries'
 import type { 
@@ -239,8 +239,8 @@ export async function generateShoppingListAction(
     // Fetch shopping-relevant ingredients (per-person and weekly flags)
     const shoppingIngredients = await getShoppingRelevantIngredients()
     
-    // Get fallback resident count
-    const fallbackResidentCount = await getActiveResidentsForDateRange(startDate, endDate)
+    // Get fallback guest count
+    const fallbackGuestCount = await getActiveGuestsForDateRange(startDate, endDate)
 
     // Build a map of ingredient calculations
     const ingredientMap = new Map<string, ShoppingListCalculatedItem>()
@@ -346,10 +346,10 @@ export async function generateShoppingListAction(
       const brunchTotal = meals.brunch ? getMealTotalHeadcount(meals.brunch) : 0
       const dinnerTotal = meals.dinner ? getMealTotalHeadcount(meals.dinner) : 0
       
-      // Use max of brunch/dinner, or fallback to resident count
+      // Use max of brunch/dinner, or fallback to guest count
       let peopleFedThatDay = Math.max(brunchTotal, dinnerTotal)
       if (peopleFedThatDay === 0) {
-        peopleFedThatDay = fallbackResidentCount
+        peopleFedThatDay = fallbackGuestCount
       }
 
       for (const ingredient of shoppingIngredients) {

@@ -4,12 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { PaymentStatusBadge } from './payment-status-badge'
 import { BalanceDueBadge } from './balance-due-badge'
-import type { Resident, Payment } from '@/lib/types'
+import type { Guest, Payment } from '@/lib/types'
 import { calculateNights } from '@/lib/utils/date'
 import { Calendar, CreditCard, Upload, CheckCircle, FileText } from 'lucide-react'
 
 interface PaymentCardProps {
-  resident: Resident
+  guest: Guest
   payment: Payment
 }
 
@@ -39,18 +39,18 @@ function formatPaymentMethod(method: string | null): string {
   return methods[method] || method
 }
 
-export function PaymentCard({ resident, payment }: PaymentCardProps) {
-  const nights = calculateNights(resident.arrival_date, resident.departure_date)
+export function PaymentCard({ guest, payment }: PaymentCardProps) {
+  const nights = calculateNights(guest.arrival_date, guest.departure_date)
 
   return (
     <Card className="border-border bg-card">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <CardTitle className="text-lg text-card-foreground">{resident.name}</CardTitle>
+            <CardTitle className="text-lg text-card-foreground">{guest.name}</CardTitle>
             <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
               <Calendar className="h-4 w-4" />
-              <span>{formatDate(resident.arrival_date)} - {formatDate(resident.departure_date)}</span>
+              <span>{formatDate(guest.arrival_date)} - {formatDate(guest.departure_date)}</span>
               <span>({nights} nights)</span>
             </div>
           </div>

@@ -18,7 +18,7 @@ export async function createWeeklyMealPlanAction(
   templateId: string | null
 ): Promise<{ success: boolean; plan?: WeeklyMealPlan; error?: string }> {
   try {
-    // Get default headcounts from residents
+    // Get default headcounts from guests
     const headcounts = await getDietHeadcountsForWeek(weekStartDate)
     
     const plan = await createWeeklyMealPlan(weekStartDate, templateId, headcounts)

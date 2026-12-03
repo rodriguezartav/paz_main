@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
-import { Users, Carrot, ChefHat, UtensilsCrossed, UserCircle, X, Building2, BedDouble, ClipboardList, FileText, Settings, LayoutDashboard, CalendarDays, Calendar, KeyRound, ShoppingCart } from 'lucide-react'
+import { Users, Carrot, ChefHat, UtensilsCrossed, UserCircle, X, Building2, BedDouble, ClipboardList, LayoutDashboard, CalendarDays, Calendar, KeyRound, ShoppingCart } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navSections = [
@@ -32,10 +32,8 @@ const navSections = [
     title: 'People',
     icon: UserCircle,
     items: [
-      { href: '/residents', label: 'Residents', icon: Users },
-      { href: '/apply', label: 'Apply', icon: ClipboardList },
-      { href: '/applications', label: 'Applications', icon: FileText },
-      { href: '/application-questions', label: 'Questions', icon: Settings },
+      { href: '/guests', label: 'Guests', icon: Users },
+      { href: '/book', label: 'New Booking', icon: ClipboardList },
       { href: '/users', label: 'Users', icon: KeyRound },
     ],
   },

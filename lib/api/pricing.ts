@@ -1,12 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
 import { calculateRate, isRateCalculationError } from '@/lib/utils/rate-calculator'
-import type { RateRoomType, RateRule, ResidentPriceModifier, ResidentType } from '@/lib/types'
+import type { RateRoomType, RateRule, GuestPriceModifier, GuestType } from '@/lib/types'
 
-export async function getActivePricing(): Promise<{ rates: RateRule[]; modifiers: ResidentPriceModifier[] }> {
+export async function getActivePricing(): Promise<{ rates: RateRule[]; modifiers: GuestPriceModifier[] }> {
   const supabase = await createClient()
   const [ratesRes, modifiersRes] = await Promise.all([
     supabase.from('rate_rules').select('*').eq('is_active', true).order('application_type'),
-    supabase.from('resident_price_modifiers').select('*').eq('is_active', true).order('min_nights'),
+    supabase.from('guest_price_modifiers').select('*').eq('is_active', true).order('min_nights'),
   ])
   if (ratesRes.error) throw ratesRes.error
   if (modifiersRes.error) throw modifiersRes.error
@@ -15,7 +15,7 @@ export async function getActivePricing(): Promise<{ rates: RateRule[]; modifiers
 
 export interface ApiQuote {
   nights: number
-  resident_type: ResidentType
+  guest_type: GuestType
   application_type: string
   room_type: string
   rate_name: string
@@ -29,10 +29,10 @@ export interface ApiQuote {
 
 export type QuoteOutcome = { ok: true; quote: ApiQuote } | { ok: false; code: 'NO_RATE_FOUND' | 'INVALID_INPUT'; message: string }
 
-export async function buildQuote(input: { nights: number; roomType: string; residentType: ResidentType }): Promise<QuoteOutcome> {
+export async function buildQuote(input: { nights: number; roomType: string; guestType: GuestType }): Promise<QuoteOutcome> {
   const { rates, modifiers } = await getActivePricing()
   const result = calculateRate(
-    { nights: input.nights, roomType: input.roomType as RateRoomType, residentType: input.residentType },
+    { nights: input.nights, roomType: input.roomType as RateRoomType, guestType: input.guestType },
     rates,
     modifiers,
   )
@@ -47,7 +47,7 @@ export async function buildQuote(input: { nights: number; roomType: string; resi
     ok: true,
     quote: {
       nights: result.nights,
-      resident_type: input.residentType,
+      guest_type: input.guestType,
       application_type: result.applicationType,
       room_type: input.roomType,
       rate_name: result.rateName,

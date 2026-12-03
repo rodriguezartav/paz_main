@@ -9,7 +9,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
-  const [activeSection, setActiveSection] = useState<string>('residents')
+  const [activeSection, setActiveSection] = useState<string>('guests')
 
   return (
     <div className="flex min-h-screen flex-col bg-background md:flex-row">

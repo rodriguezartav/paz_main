@@ -1,12 +1,12 @@
-// Resident Types
+// Guest Types
 export type Gender = 'female' | 'male'
 export type Diet = 'eats_all' | 'vegetarian' | 'vegan'
-export type ResidentStatus = 'upcoming' | 'checked_in' | 'staying' | 'checking_out_today' | 'checked_out' | 'cancelled'
-export type ResidentType = 'volunteer' | 'resident' | 'retreat'
+export type GuestStatus = 'upcoming' | 'checked_in' | 'staying' | 'checking_out_today' | 'checked_out' | 'cancelled'
+export type GuestType = 'volunteer' | 'resident' | 'retreat'
 export type PaymentStatus = 'unpaid' | 'deposit_paid' | 'partially_paid' | 'paid' | 'refunded'
 export type PaymentMethod = 'cash' | 'sinpe' | 'bank_transfer' | 'paypal' | 'stripe' | 'other'
 
-export interface Resident {
+export interface Guest {
   id: string
   name: string
   email: string
@@ -20,8 +20,8 @@ export interface Resident {
   departure_date: string
   room: string | null
   bed: string | null
-  status: ResidentStatus
-  resident_type: ResidentType
+  status: GuestStatus
+  guest_type: GuestType
   check_in_completed: boolean
   release_accepted: boolean
   health_insurance_confirmed: boolean
@@ -29,11 +29,9 @@ export interface Resident {
   orientation_completed: boolean
   notes: string | null
   nightly_rate: number | null
-  resident_since: string | null
-  application_id: string | null
+  guest_since: string | null
   created_at: string
   updated_at: string
-  application?: Application
   current_bed?: {
     id: string
     bed: {
@@ -53,7 +51,7 @@ export interface Resident {
 
 export interface Payment {
   id: string
-  resident_id: string
+  guest_id: string
   total_amount: number
   price_per_night: number
   deposit_amount: number
@@ -115,9 +113,9 @@ export interface Recipe {
   recipe_ingredients?: RecipeIngredient[]
 }
 
-// Helper type for resident with payment
-export interface ResidentWithPayment {
-  resident: Resident
+// Helper type for guest with payment
+export interface GuestWithPayment {
+  guest: Guest
   payment: Payment | null
 }
 
@@ -154,74 +152,19 @@ export interface Bed {
   created_at: string
   updated_at: string
   room?: Room
-  current_assignment?: ResidentBed | null
+  current_assignment?: GuestBed | null
 }
 
-export interface ResidentBed {
+export interface GuestBed {
   id: string
-  resident_id: string
+  guest_id: string
   bed_id: string
   assigned_at: string
   released_at: string | null
   is_active: boolean
   created_at: string
-  resident?: Resident
+  guest?: Guest
   bed?: Bed
-}
-
-// Application Types
-export type QuestionType = 'short_text' | 'long_text' | 'single_choice' | 'multiple_choice' | 'date' | 'number' | 'email' | 'phone' | 'checkbox' | 'agreement'
-export type ApplicationStatus = 'pending' | 'reviewing' | 'accepted' | 'rejected' | 'waitlist' | 'needs_more_info'
-
-export interface ApplicationQuestion {
-  id: string
-  section_key: string
-  section_title: string
-  section_intro: string | null
-  question_text: string
-  question_description: string | null
-  question_type: QuestionType
-  options: string[]
-  required: boolean
-  order_index: number
-  active: boolean
-  created_at: string
-  updated_at: string
-}
-
-export interface Application {
-  id: string
-  applicant_name: string | null
-  applicant_email: string | null
-  applicant_phone: string | null
-  status: ApplicationStatus
-  submitted_at: string | null
-  reviewed_at: string | null
-  reviewer_notes: string | null
-  internal_score: number | null
-  created_at: string
-  updated_at: string
-  answers?: ApplicationAnswer[]
-}
-
-export interface ApplicationAnswer {
-  id: string
-  application_id: string
-  question_id: string
-  answer_value: string | string[] | number | boolean
-  question_text_snapshot: string
-  section_title_snapshot: string
-  question_type_snapshot: string
-  created_at: string
-  updated_at: string
-  question?: ApplicationQuestion
-}
-
-export interface ApplicationSection {
-  key: string
-  title: string
-  intro: string | null
-  questions: ApplicationQuestion[]
 }
 
 // Meal Planner Types
@@ -330,12 +273,12 @@ export interface RateRule {
   updated_at: string
 }
 
-// Resident Bill Types
+// Guest Bill Types
 export type BillStatus = 'unpaid' | 'partially_paid' | 'paid'
 
-export interface ResidentBill {
+export interface GuestBill {
   id: string
-  resident_id: string
+  guest_id: string
   description: string
   amount: number
   tax: number
@@ -347,7 +290,7 @@ export interface ResidentBill {
   due_date: string | null
   created_at: string
   updated_at: string
-  resident?: Resident
+  guest?: Guest
 }
 
 // Scheduled Activity Types
@@ -437,10 +380,10 @@ export interface Guideline {
   updated_at: string
 }
 
-// Resident Price Modifier Types
+// Guest Price Modifier Types
 export type AdjustmentType = 'percentage' | 'fixed_amount'
 
-export interface ResidentPriceModifier {
+export interface GuestPriceModifier {
   id: string
   name: string
   min_nights: number

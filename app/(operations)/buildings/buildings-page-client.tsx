@@ -31,7 +31,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
-import type { Building, Room, Resident } from '@/lib/types'
+import type { Building, Room, Guest } from '@/lib/types'
 import { 
   Building2, 
   Plus, 
@@ -55,10 +55,10 @@ import {
 
 interface BuildingsPageClientProps {
   initialBuildings: Building[]
-  residents: Resident[]
+  guests: Guest[]
 }
 
-export function BuildingsPageClient({ initialBuildings, residents }: BuildingsPageClientProps) {
+export function BuildingsPageClient({ initialBuildings, guests }: BuildingsPageClientProps) {
   const router = useRouter()
   const [buildings, setBuildings] = useState<Building[]>(initialBuildings)
   const [expandedBuildings, setExpandedBuildings] = useState<Set<string>>(new Set())
@@ -386,9 +386,9 @@ const openEditRoom = (room: Room) => {
                                         >
                                           <BedDouble className="h-3.5 w-3.5 text-muted-foreground" />
                                           <span>{bed.name}</span>
-                                          {bed.current_assignment?.resident && (
+                                          {bed.current_assignment?.guest && (
                                             <Badge variant="outline" className="text-xs">
-                                              {bed.current_assignment.resident.name}
+                                              {bed.current_assignment.guest.name}
                                             </Badge>
                                           )}
                                           <Button

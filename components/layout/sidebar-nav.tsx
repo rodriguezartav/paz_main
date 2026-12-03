@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Users, Carrot, ChefHat, UtensilsCrossed, UserCircle, Building2, BedDouble, ClipboardList, FileText, Settings, LayoutDashboard, CalendarDays, Calendar, KeyRound, LogOut, DollarSign, Receipt, CalendarCheck, ShoppingCart, LayoutTemplate } from 'lucide-react'
+import { Users, Carrot, ChefHat, UtensilsCrossed, UserCircle, Building2, BedDouble, ClipboardList, LayoutDashboard, CalendarDays, Calendar, KeyRound, LogOut, DollarSign, Receipt, CalendarCheck, ShoppingCart, LayoutTemplate } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { logout } from '@/app/login/actions'
 import { cn } from '@/lib/utils'
@@ -31,11 +31,9 @@ const navSections = [
     title: 'People',
     icon: UserCircle,
     items: [
-      { href: '/residents', label: 'Residents', icon: Users },
+      { href: '/guests', label: 'Guests', icon: Users },
       { href: '/bills', label: 'Bills', icon: Receipt },
-      { href: '/apply', label: 'Apply', icon: ClipboardList },
-      { href: '/applications', label: 'Applications', icon: FileText },
-      { href: '/application-questions', label: 'Questions', icon: Settings },
+      { href: '/book', label: 'New Booking', icon: ClipboardList },
       { href: '/users', label: 'Users', icon: KeyRound },
     ],
   },

@@ -41,7 +41,7 @@ A **reservation** is a guest stay: one person, one bed, an arrival date and a de
 - Reservations with status \`cancelled\` or \`checked_out\` do not block a bed.
 - Reservation \`status\`: \`upcoming\` | \`checked_in\` | \`staying\` | \`checking_out_today\` | \`checked_out\` | \`cancelled\`.
   New reservations created through the API are always \`upcoming\`.
-- \`resident_type\`: \`resident\` | \`volunteer\` | \`retreat\`.
+- \`guest_type\`: \`guest\` | \`volunteer\` | \`retreat\`.
 - \`gender\`: \`female\` | \`male\`. \`diet\`: \`eats_all\` | \`vegetarian\` | \`vegan\`.
 
 ## How rates are calculated
@@ -51,11 +51,11 @@ never send a price.
 
 1. \`nights = departure_date - arrival_date\` (in days).
 2. Application type:
-   - \`resident_type = volunteer\` → \`volunteer\` rates (regardless of length).
-   - otherwise, \`nights < 8\` → \`retreat\` rates; \`nights >= 8\` → \`resident\` rates.
+   - \`guest_type = volunteer\` → \`volunteer\` rates (regardless of length).
+   - otherwise, \`nights < 8\` → \`retreat\` rates; \`nights >= 8\` → \`guest\` rates.
 3. Rate rule: the active rule with matching \`application_type\` and exact \`room_type\`; if none,
    the rule with \`room_type = "any"\` for that application type. If nothing matches → \`NO_RATE_FOUND\`.
-4. Modifier (only for \`resident\` rates): the active modifier where
+4. Modifier (only for \`guest\` rates): the active modifier where
    \`min_nights <= nights <= max_nights\` (\`max_nights: null\` = no upper limit).
    - \`percentage\`: \`adjustment = base_nightly_rate * adjustment_value / 100\`
    - \`fixed_amount\`: \`adjustment = adjustment_value\`
@@ -118,7 +118,7 @@ curl "${api}/rates"
 {
   "pricing_rules": { "...": "plain-language description of the rules" },
   "rates": [
-    { "id": "...", "name": "Resident Quad", "application_type": "resident", "room_type": "quad", "base_nightly_rate": 35, "currency": "USD", "notes": null }
+    { "id": "...", "name": "Guest Quad", "application_type": "resident", "room_type": "quad", "base_nightly_rate": 35, "currency": "USD", "notes": null }
   ],
   "modifiers": [
     { "id": "...", "name": "Monthly stay", "min_nights": 28, "max_nights": null, "adjustment_type": "percentage", "adjustment_value": -15, "notes": null }
@@ -135,7 +135,7 @@ Calculates the exact price for a stay. Use it to show the price before booking.
 | \`arrival_date\` | yes | \`YYYY-MM-DD\` |
 | \`departure_date\` | yes | \`YYYY-MM-DD\`, after arrival |
 | \`room_type\` or \`room_id\` | one of them | Room type, or a room id (its type is used) |
-| \`resident_type\` | no | \`resident\` (default), \`volunteer\`, \`retreat\` |
+| \`guest_type\` | no | \`guest\` (default), \`volunteer\`, \`retreat\` |
 
 \`\`\`bash
 curl "${api}/rates/quote?arrival_date=2026-12-01&departure_date=2026-12-31&room_type=quad"
@@ -147,10 +147,10 @@ curl "${api}/rates/quote?arrival_date=2026-12-01&departure_date=2026-12-31&room_
   "departure_date": "2026-12-31",
   "quote": {
     "nights": 30,
-    "resident_type": "resident",
+    "guest_type": "resident",
     "application_type": "resident",
     "room_type": "quad",
-    "rate_name": "Resident Quad",
+    "rate_name": "Guest Quad",
     "currency": "USD",
     "base_nightly_rate": 35,
     "modifier": { "name": "Monthly stay", "adjustment_type": "percentage", "adjustment_value": -15 },
@@ -181,7 +181,7 @@ Body:
 | \`arrival_date\` | yes | \`YYYY-MM-DD\`, today or later |
 | \`departure_date\` | yes | \`YYYY-MM-DD\`, after arrival |
 | \`bed_id\` / \`room_id\` / \`room_type\` | one of them | uuid / uuid / room type |
-| \`resident_type\` | no | \`resident\` (default) \\| \`volunteer\` \\| \`retreat\` |
+| \`guest_type\` | no | \`guest\` (default) \\| \`volunteer\` \\| \`retreat\` |
 | \`diet\` | no | \`eats_all\` (default) \\| \`vegetarian\` \\| \`vegan\` |
 | \`whatsapp\`, \`nationality\`, \`notes\` | no | string |
 | \`age\` | no | integer |
@@ -212,7 +212,7 @@ Response \`201\`:
     "name": "Ana Rojas",
     "email": "ana@example.com",
     "status": "upcoming",
-    "resident_type": "resident",
+    "guest_type": "resident",
     "arrival_date": "2026-12-01",
     "departure_date": "2026-12-10",
     "nightly_rate": 35,

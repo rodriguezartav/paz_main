@@ -395,7 +395,7 @@ export function WeeklyCalendarClient({ initialPlans, templates, recipes }: Weekl
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                Headcounts will be auto-populated from current residents
+                Headcounts will be auto-populated from current guests
               </p>
             </div>
           </div>

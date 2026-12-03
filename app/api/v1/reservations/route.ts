@@ -17,7 +17,7 @@ import { createClient } from '@/lib/supabase/server'
 export const dynamic = 'force-dynamic'
 
 const RESERVATION_FIELDS =
-  'id, name, email, whatsapp, nationality, gender, age, diet, resident_type, status, arrival_date, departure_date, nightly_rate, room, bed, notes, created_at'
+  'id, name, email, whatsapp, nationality, gender, age, diet, guest_type, status, arrival_date, departure_date, nightly_rate, room, bed, notes, created_at'
 
 const STATUSES = ['upcoming', 'checked_in', 'staying', 'checking_out_today', 'checked_out', 'cancelled']
 
@@ -27,7 +27,7 @@ const createReservationSchema = z
     email: z.string().trim().email().max(320),
     gender: z.enum(['female', 'male']),
     diet: z.enum(['eats_all', 'vegetarian', 'vegan']).default('eats_all'),
-    resident_type: z.enum(['resident', 'volunteer', 'retreat']).default('resident'),
+    guest_type: z.enum(['resident', 'volunteer', 'retreat']).default('resident'),
     arrival_date: z.string(),
     departure_date: z.string(),
     bed_id: z.string().uuid().optional(),
@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const supabase = await createClient()
-    let query = supabase.from('residents').select(RESERVATION_FIELDS).order('arrival_date', { ascending: true }).limit(500)
+    let query = supabase.from('guests').select(RESERVATION_FIELDS).order('arrival_date', { ascending: true }).limit(500)
 
     if (from) query = query.gte('departure_date', from)
     if (to) query = query.lte('arrival_date', to)
@@ -139,7 +139,7 @@ export async function POST(request: NextRequest) {
     }
 
     const nights = countNights(body.arrival_date, body.departure_date)
-    const outcome = await buildQuote({ nights, roomType: room.room_type, residentType: body.resident_type })
+    const outcome = await buildQuote({ nights, roomType: room.room_type, guestType: body.guest_type })
     if (!outcome.ok) {
       return apiError(outcome.code, outcome.message, outcome.code === 'NO_RATE_FOUND' ? 422 : 400)
     }
@@ -147,8 +147,8 @@ export async function POST(request: NextRequest) {
     const supabase = await createClient()
     const sourceNote = `[Booked via API${body.source ? `: ${body.source}` : ''}]`
 
-    const { data: resident, error: insertError } = await supabase
-      .from('residents')
+    const { data: guest, error: insertError } = await supabase
+      .from('guests')
       .insert({
         name: body.name,
         email: body.email,
@@ -157,7 +157,7 @@ export async function POST(request: NextRequest) {
         gender: body.gender,
         age: body.age ?? null,
         diet: body.diet,
-        resident_type: body.resident_type,
+        guest_type: body.guest_type,
         arrival_date: body.arrival_date,
         departure_date: body.departure_date,
         nightly_rate: outcome.quote.final_nightly_rate,
@@ -174,24 +174,24 @@ export async function POST(request: NextRequest) {
       .select(RESERVATION_FIELDS)
       .single()
 
-    if (insertError || !resident) throw insertError
+    if (insertError || !guest) throw insertError
 
-    const { error: bedError } = await supabase.from('resident_beds').insert({
-      resident_id: resident.id,
+    const { error: bedError } = await supabase.from('guest_beds').insert({
+      guest_id: guest.id,
       bed_id: bed.id,
       is_active: true,
       assigned_at: new Date().toISOString(),
     })
 
     if (bedError) {
-      await supabase.from('residents').delete().eq('id', resident.id)
+      await supabase.from('guests').delete().eq('id', guest.id)
       throw bedError
     }
 
     return apiJson(
       {
         reservation: {
-          ...resident,
+          ...guest,
           room: { id: room.id, name: room.name, room_type: room.room_type, building: room.building },
           bed: { id: bed.id, name: bed.name },
           nights,

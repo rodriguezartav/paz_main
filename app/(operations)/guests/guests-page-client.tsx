@@ -2,39 +2,39 @@
 
 import { useState } from 'react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ResidentCard } from '@/components/residents/resident-card'
-import { CheckInForm } from '@/components/residents/check-in-form'
-import { PaymentCard } from '@/components/residents/payment-card'
-import type { Resident, Payment } from '@/lib/types'
+import { GuestCard } from '@/components/guests/guest-card'
+import { CheckInForm } from '@/components/guests/check-in-form'
+import { PaymentCard } from '@/components/guests/payment-card'
+import type { Guest, Payment } from '@/lib/types'
 
-interface ResidentsPageClientProps {
-  residentsWithPayments: { resident: Resident; payment: Payment | null }[]
+interface GuestsPageClientProps {
+  guestsWithPayments: { guest: Guest; payment: Payment | null }[]
 }
 
-export function ResidentsPageClient({ residentsWithPayments }: ResidentsPageClientProps) {
+export function GuestsPageClient({ guestsWithPayments }: GuestsPageClientProps) {
   const [activeTab, setActiveTab] = useState('current')
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">Residents</h1>
-        <p className="text-muted-foreground">Manage residents and check-ins</p>
+        <h1 className="text-2xl font-semibold text-foreground">Guests</h1>
+        <p className="text-muted-foreground">Manage guests and check-ins</p>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="bg-muted/50">
-          <TabsTrigger value="current">Current Residents</TabsTrigger>
+          <TabsTrigger value="current">Current Guests</TabsTrigger>
           <TabsTrigger value="checkin">Self-Service Check-In</TabsTrigger>
           <TabsTrigger value="payments">Payments</TabsTrigger>
         </TabsList>
 
-        {/* Current Residents */}
+        {/* Current Guests */}
         <TabsContent value="current" className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {residentsWithPayments.map(({ resident, payment }) => (
-              <ResidentCard 
-                key={resident.id} 
-                resident={resident} 
+            {guestsWithPayments.map(({ guest, payment }) => (
+              <GuestCard 
+                key={guest.id} 
+                guest={guest} 
                 payment={payment}
               />
             ))}
@@ -49,12 +49,12 @@ export function ResidentsPageClient({ residentsWithPayments }: ResidentsPageClie
         {/* Payments */}
         <TabsContent value="payments" className="space-y-4">
           <div className="grid gap-4 lg:grid-cols-2">
-            {residentsWithPayments.map(({ resident, payment }) => {
+            {guestsWithPayments.map(({ guest, payment }) => {
               if (!payment) return null
               return (
                 <PaymentCard 
-                  key={resident.id} 
-                  resident={resident} 
+                  key={guest.id} 
+                  guest={guest} 
                   payment={payment}
                 />
               )

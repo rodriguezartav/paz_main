@@ -1,69 +1,69 @@
 'use server'
 
-import { deleteResident, updateResident, assignResidentToBed, createResidentBill } from '@/lib/db/queries'
+import { deleteGuest, updateGuest, assignGuestToBed, createGuestBill } from '@/lib/db/queries'
 import { revalidatePath } from 'next/cache'
 
-export async function deleteResidentAction(id: string) {
-  await deleteResident(id)
-  revalidatePath('/residents')
+export async function deleteGuestAction(id: string) {
+  await deleteGuest(id)
+  revalidatePath('/guests')
   revalidatePath('/dashboard')
 }
 
-export async function markResidentCheckedInAction(id: string) {
-  await updateResident(id, {
+export async function markGuestCheckedInAction(id: string) {
+  await updateGuest(id, {
     check_in_completed: true,
     status: 'checked_in'
   })
-  revalidatePath('/residents')
-  revalidatePath(`/residents/${id}`)
+  revalidatePath('/guests')
+  revalidatePath(`/guests/${id}`)
   revalidatePath('/dashboard')
 }
 
-export async function markResidentCheckedOutAction(id: string) {
-  await updateResident(id, {
+export async function markGuestCheckedOutAction(id: string) {
+  await updateGuest(id, {
     status: 'checked_out'
   })
-  revalidatePath('/residents')
-  revalidatePath(`/residents/${id}`)
+  revalidatePath('/guests')
+  revalidatePath(`/guests/${id}`)
   revalidatePath('/dashboard')
 }
 
-export async function updateResidentChecklistAction(
+export async function updateGuestChecklistAction(
   id: string, 
   field: 'release_accepted' | 'health_insurance_confirmed' | 'media_release_accepted' | 'orientation_completed',
   value: boolean
 ) {
-  await updateResident(id, { [field]: value })
-  revalidatePath(`/residents/${id}`)
+  await updateGuest(id, { [field]: value })
+  revalidatePath(`/guests/${id}`)
 }
 
-export async function assignBedToResidentAction(residentId: string, bedId: string) {
-  await assignResidentToBed(residentId, bedId)
-  revalidatePath('/residents')
-  revalidatePath(`/residents/${residentId}`)
+export async function assignBedToGuestAction(guestId: string, bedId: string) {
+  await assignGuestToBed(guestId, bedId)
+  revalidatePath('/guests')
+  revalidatePath(`/guests/${guestId}`)
   revalidatePath('/rooms')
   revalidatePath('/dashboard')
 }
 
-export async function updateResidentStayAction(
+export async function updateGuestStayAction(
   id: string,
   data: {
     arrival_date?: string
     departure_date?: string
-    resident_type?: 'volunteer' | 'resident' | 'retreat'
-    resident_since?: string | null
+    guest_type?: 'volunteer' | 'resident' | 'retreat'
+    guest_since?: string | null
     nightly_rate?: number | null
     notes?: string | null
   }
 ) {
-  await updateResident(id, data)
-  revalidatePath('/residents')
-  revalidatePath(`/residents/${id}`)
+  await updateGuest(id, data)
+  revalidatePath('/guests')
+  revalidatePath(`/guests/${id}`)
   revalidatePath('/dashboard')
 }
 
 export async function createStayBillAction(
-  residentId: string,
+  guestId: string,
   arrivalDate: string,
   departureDate: string,
   nightlyRate: number
@@ -81,8 +81,8 @@ export async function createStayBillAction(
   const tax = 0 // No tax by default
   const total = amount + tax
   
-  const bill = await createResidentBill({
-    resident_id: residentId,
+  const bill = await createGuestBill({
+    guest_id: guestId,
     description: `Stay: ${nights} nights @ $${nightlyRate}/night (${arrivalDate} to ${departureDate})`,
     amount,
     tax,
@@ -94,8 +94,8 @@ export async function createStayBillAction(
     due_date: arrivalDate, // Due on arrival
   })
   
-  revalidatePath('/residents')
-  revalidatePath(`/residents/${residentId}`)
+  revalidatePath('/guests')
+  revalidatePath(`/guests/${guestId}`)
   revalidatePath('/bills')
   
   return bill

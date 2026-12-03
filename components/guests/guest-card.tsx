@@ -20,13 +20,13 @@ import { DietBadge } from './diet-badge'
 import { StatusBadge } from './status-badge'
 import { PaymentStatusBadge } from './payment-status-badge'
 import { BalanceDueBadge } from './balance-due-badge'
-import type { Resident, Payment } from '@/lib/types'
+import type { Guest, Payment } from '@/lib/types'
 import { calculateNights } from '@/lib/utils/date'
 import { Calendar, MapPin, User, CheckCircle2, XCircle, Trash2 } from 'lucide-react'
-import { deleteResidentAction } from '@/app/(operations)/residents/actions'
+import { deleteGuestAction } from '@/app/(operations)/guests/actions'
 
-interface ResidentCardProps {
-  resident: Resident
+interface GuestCardProps {
+  guest: Guest
   payment?: Payment | null
 }
 
@@ -35,15 +35,15 @@ function formatDate(dateString: string): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
-export function ResidentCard({ resident, payment }: ResidentCardProps) {
+export function GuestCard({ guest, payment }: GuestCardProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
-  const nights = calculateNights(resident.arrival_date, resident.departure_date)
+  const nights = calculateNights(guest.arrival_date, guest.departure_date)
   
   const handleDelete = () => {
     startTransition(async () => {
-      await deleteResidentAction(resident.id)
+      await deleteGuestAction(guest.id)
       setShowDeleteDialog(false)
       router.refresh()
     })
@@ -54,10 +54,10 @@ export function ResidentCard({ resident, payment }: ResidentCardProps) {
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <CardTitle className="text-lg text-card-foreground">{resident.name}</CardTitle>
-            <p className="mt-1 text-sm text-muted-foreground">{resident.nationality}</p>
+            <CardTitle className="text-lg text-card-foreground">{guest.name}</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">{guest.nationality}</p>
           </div>
-          <StatusBadge status={resident.status} />
+          <StatusBadge status={guest.status} />
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -65,9 +65,9 @@ export function ResidentCard({ resident, payment }: ResidentCardProps) {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
             <User className="h-4 w-4" />
-            <span>{resident.gender === 'female' ? 'F' : 'M'}, {resident.age}</span>
+            <span>{guest.gender === 'female' ? 'F' : 'M'}, {guest.age}</span>
           </div>
-          <DietBadge diet={resident.diet} />
+          <DietBadge diet={guest.diet} />
         </div>
 
         {/* Stay Info */}
@@ -75,15 +75,15 @@ export function ResidentCard({ resident, payment }: ResidentCardProps) {
           <div className="flex items-center gap-2 text-sm">
             <Calendar className="h-4 w-4 text-muted-foreground" />
             <span className="text-card-foreground">
-              {formatDate(resident.arrival_date)} - {formatDate(resident.departure_date)}
+              {formatDate(guest.arrival_date)} - {formatDate(guest.departure_date)}
             </span>
             <span className="text-muted-foreground">({nights} nights)</span>
           </div>
-          {(resident.room || resident.bed) && (
+          {(guest.room || guest.bed) && (
             <div className="flex items-center gap-2 text-sm">
               <MapPin className="h-4 w-4 text-muted-foreground" />
               <span className="text-card-foreground">
-                {resident.room}{resident.bed ? ` / Bed ${resident.bed}` : ''}
+                {guest.room}{guest.bed ? ` / Bed ${guest.bed}` : ''}
               </span>
             </div>
           )}
@@ -104,7 +104,7 @@ export function ResidentCard({ resident, payment }: ResidentCardProps) {
 
         {/* Check-in Status */}
         <div className="flex items-center gap-2 text-sm">
-          {resident.check_in_completed ? (
+          {guest.check_in_completed ? (
             <>
               <CheckCircle2 className="h-4 w-4 text-paz-green" />
               <span className="text-paz-green">Check-in completed</span>
@@ -119,7 +119,7 @@ export function ResidentCard({ resident, payment }: ResidentCardProps) {
 
         {/* Action Buttons */}
         <div className="flex gap-2">
-          <Link href={`/residents/${resident.id}`} className="flex-1">
+          <Link href={`/guests/${guest.id}`} className="flex-1">
             <Button variant="outline" className="w-full">
               View Details
             </Button>
@@ -132,9 +132,9 @@ export function ResidentCard({ resident, payment }: ResidentCardProps) {
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Delete Resident</AlertDialogTitle>
+                <AlertDialogTitle>Delete Guest</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Are you sure you want to delete {resident.name}? This will also delete their payment records and bed assignments. This action cannot be undone.
+                  Are you sure you want to delete {guest.name}? This will also delete their payment records and bed assignments. This action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

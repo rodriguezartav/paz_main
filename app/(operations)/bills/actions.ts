@@ -1,11 +1,11 @@
 'use server'
 
-import { createResidentBill, updateResidentBill, deleteResidentBill } from '@/lib/db/queries'
+import { createGuestBill, updateGuestBill, deleteGuestBill } from '@/lib/db/queries'
 import type { BillStatus } from '@/lib/types'
 import { revalidatePath } from 'next/cache'
 
 export async function createBillAction(data: {
-  resident_id: string
+  guest_id: string
   description: string
   amount: number
   tax: number
@@ -16,8 +16,8 @@ export async function createBillAction(data: {
   payment_details?: string | null
   due_date?: string | null
 }) {
-  await createResidentBill({
-    resident_id: data.resident_id,
+  await createGuestBill({
+    guest_id: data.guest_id,
     description: data.description,
     amount: data.amount,
     tax: data.tax,
@@ -29,7 +29,7 @@ export async function createBillAction(data: {
     due_date: data.due_date || null
   })
   revalidatePath('/bills')
-  revalidatePath('/residents')
+  revalidatePath('/guests')
 }
 
 export async function updateBillAction(
@@ -46,13 +46,13 @@ export async function updateBillAction(
     due_date?: string | null
   }
 ) {
-  await updateResidentBill(id, data)
+  await updateGuestBill(id, data)
   revalidatePath('/bills')
-  revalidatePath('/residents')
+  revalidatePath('/guests')
 }
 
 export async function deleteBillAction(id: string) {
-  await deleteResidentBill(id)
+  await deleteGuestBill(id)
   revalidatePath('/bills')
-  revalidatePath('/residents')
+  revalidatePath('/guests')
 }

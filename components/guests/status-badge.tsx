@@ -1,8 +1,8 @@
 import { Badge } from '@/components/ui/badge'
-import type { ResidentStatus } from '@/lib/types'
+import type { GuestStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-const statusConfig: Record<ResidentStatus, { label: string; className: string }> = {
+const statusConfig: Record<GuestStatus, { label: string; className: string }> = {
   upcoming: {
     label: 'Upcoming',
     className: 'bg-paz-lavender/20 text-paz-lavender border-paz-lavender'
@@ -30,7 +30,7 @@ const statusConfig: Record<ResidentStatus, { label: string; className: string }>
 }
 
 interface StatusBadgeProps {
-  status: ResidentStatus
+  status: GuestStatus
   className?: string
 }
 

@@ -33,7 +33,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Building2, Plus, Edit, Trash2, BedDouble, User, UserPlus, Users } from 'lucide-react'
-import type { Room, Bed, Resident, RoomType } from '@/lib/types'
+import type { Room, Bed, Guest, RoomType } from '@/lib/types'
 import {
   createRoomAction,
   updateRoomAction,
@@ -48,10 +48,10 @@ import {
 
 interface RoomsPageClientProps {
   initialRooms: Room[]
-  residents: Resident[]
+  guests: Guest[]
 }
 
-export function RoomsPageClient({ initialRooms, residents }: RoomsPageClientProps) {
+export function RoomsPageClient({ initialRooms, guests }: RoomsPageClientProps) {
   const router = useRouter()
   const [rooms, setRooms] = useState<Room[]>(initialRooms)
   const [isRoomDialogOpen, setIsRoomDialogOpen] = useState(false)
@@ -77,7 +77,7 @@ export function RoomsPageClient({ initialRooms, residents }: RoomsPageClientProp
   const [bedName, setBedName] = useState('')
 
   // Assignment state
-  const [selectedResidentId, setSelectedResidentId] = useState('')
+  const [selectedGuestId, setSelectedGuestId] = useState('')
 
   const openRoomDialog = (room?: Room) => {
     if (room) {
@@ -110,13 +110,13 @@ export function RoomsPageClient({ initialRooms, residents }: RoomsPageClientProp
 
   const openAssignDialog = (bed: Bed) => {
     setSelectedBedForAssign(bed)
-    setSelectedResidentId(bed.current_assignment?.resident_id || '')
+    setSelectedGuestId(bed.current_assignment?.guest_id || '')
     setIsAssignDialogOpen(true)
   }
 
   const openAssignAllDialog = (room: Room) => {
     setSelectedRoomForAssignAll(room)
-    setSelectedResidentId('')
+    setSelectedGuestId('')
     setIsAssignAllDialogOpen(true)
   }
 
@@ -178,8 +178,8 @@ export function RoomsPageClient({ initialRooms, residents }: RoomsPageClientProp
     if (!selectedBedForAssign) return
     setIsLoading(true)
     try {
-      if (selectedResidentId) {
-        await assignBedAction(selectedResidentId, selectedBedForAssign.id)
+      if (selectedGuestId) {
+        await assignBedAction(selectedGuestId, selectedBedForAssign.id)
       } else {
         await unassignBedAction(selectedBedForAssign.id)
       }
@@ -193,10 +193,10 @@ export function RoomsPageClient({ initialRooms, residents }: RoomsPageClientProp
   }
 
   const handleAssignAllBeds = async () => {
-    if (!selectedRoomForAssignAll || !selectedResidentId) return
+    if (!selectedRoomForAssignAll || !selectedGuestId) return
     setIsLoading(true)
     try {
-      await assignAllBedsInRoomAction(selectedResidentId, selectedRoomForAssignAll.id)
+      await assignAllBedsInRoomAction(selectedGuestId, selectedRoomForAssignAll.id)
       setIsAssignAllDialogOpen(false)
       router.refresh()
     } catch (error) {
@@ -294,10 +294,10 @@ export function RoomsPageClient({ initialRooms, residents }: RoomsPageClientProp
                     <div className="flex items-center gap-3">
                       <BedDouble className="h-4 w-4 text-muted-foreground" />
                       <span className="font-medium">{bed.name}</span>
-                      {bed.current_assignment?.resident ? (
+                      {bed.current_assignment?.guest ? (
                         <Badge variant="default" className="gap-1">
                           <User className="h-3 w-3" />
-                          {bed.current_assignment.resident.name}
+                          {bed.current_assignment.guest.name}
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="text-muted-foreground">
@@ -310,7 +310,7 @@ export function RoomsPageClient({ initialRooms, residents }: RoomsPageClientProp
                         variant="ghost" 
                         size="icon"
                         onClick={() => openAssignDialog(bed)}
-                        title="Assign resident"
+                        title="Assign guest"
                       >
                         <UserPlus className="h-4 w-4" />
                       </Button>
@@ -472,26 +472,26 @@ export function RoomsPageClient({ initialRooms, residents }: RoomsPageClientProp
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Resident</Label>
-              <Select value={selectedResidentId} onValueChange={setSelectedResidentId}>
+              <Label>Guest</Label>
+              <Select value={selectedGuestId} onValueChange={setSelectedGuestId}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a resident or leave empty to unassign" />
+                  <SelectValue placeholder="Select a guest or leave empty to unassign" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">
-                    <span className="text-muted-foreground">Unassign (no resident)</span>
+                    <span className="text-muted-foreground">Unassign (no guest)</span>
                   </SelectItem>
-                  {residents.map((resident) => (
-                    <SelectItem key={resident.id} value={resident.id}>
-                      {resident.name}
+                  {guests.map((guest) => (
+                    <SelectItem key={guest.id} value={guest.id}>
+                      {guest.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            {selectedBedForAssign?.current_assignment?.resident && (
+            {selectedBedForAssign?.current_assignment?.guest && (
               <p className="text-sm text-muted-foreground">
-                Currently assigned to: {selectedBedForAssign.current_assignment.resident.name}
+                Currently assigned to: {selectedBedForAssign.current_assignment.guest.name}
               </p>
             )}
           </div>
@@ -500,7 +500,7 @@ export function RoomsPageClient({ initialRooms, residents }: RoomsPageClientProp
               Cancel
             </Button>
             <Button onClick={handleAssignBed} disabled={isLoading}>
-              {isLoading ? 'Saving...' : selectedResidentId ? 'Assign' : 'Unassign'}
+              {isLoading ? 'Saving...' : selectedGuestId ? 'Assign' : 'Unassign'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -516,19 +516,19 @@ export function RoomsPageClient({ initialRooms, residents }: RoomsPageClientProp
           </DialogHeader>
           <div className="space-y-4 py-4">
             <p className="text-sm text-muted-foreground">
-              This will assign all {selectedRoomForAssignAll?.beds?.length || 0} bed(s) in this room to the selected resident.
+              This will assign all {selectedRoomForAssignAll?.beds?.length || 0} bed(s) in this room to the selected guest.
               This is useful for private room bookings.
             </p>
             <div className="space-y-2">
-              <Label>Resident</Label>
-              <Select value={selectedResidentId} onValueChange={setSelectedResidentId}>
+              <Label>Guest</Label>
+              <Select value={selectedGuestId} onValueChange={setSelectedGuestId}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a resident" />
+                  <SelectValue placeholder="Select a guest" />
                 </SelectTrigger>
                 <SelectContent>
-                  {residents.map((resident) => (
-                    <SelectItem key={resident.id} value={resident.id}>
-                      {resident.name}
+                  {guests.map((guest) => (
+                    <SelectItem key={guest.id} value={guest.id}>
+                      {guest.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -539,7 +539,7 @@ export function RoomsPageClient({ initialRooms, residents }: RoomsPageClientProp
             <Button variant="outline" onClick={() => setIsAssignAllDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleAssignAllBeds} disabled={!selectedResidentId || isLoading}>
+            <Button onClick={handleAssignAllBeds} disabled={!selectedGuestId || isLoading}>
               {isLoading ? 'Assigning...' : 'Assign All Beds'}
             </Button>
           </DialogFooter>

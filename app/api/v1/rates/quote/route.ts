@@ -2,11 +2,11 @@ import type { NextRequest } from 'next/server'
 import { apiError, apiJson, apiOptions, countNights, validateStayDates } from '@/lib/api/v1'
 import { buildQuote } from '@/lib/api/pricing'
 import { createClient } from '@/lib/supabase/server'
-import type { ResidentType } from '@/lib/types'
+import type { GuestType } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
 
-const RESIDENT_TYPES: ResidentType[] = ['resident', 'volunteer', 'retreat']
+const GUEST_TYPES: GuestType[] = ['resident', 'volunteer', 'retreat']
 
 export function OPTIONS() {
   return apiOptions()
@@ -16,15 +16,15 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
   const arrival = params.get('arrival_date')
   const departure = params.get('departure_date')
-  const residentType = (params.get('resident_type') || 'resident') as ResidentType
+  const guestType = (params.get('guest_type') || 'resident') as GuestType
   const roomId = params.get('room_id')
   let roomType = params.get('room_type')
 
   const dateError = validateStayDates(arrival, departure)
   if (dateError) return apiError('INVALID_INPUT', dateError, 400)
 
-  if (!RESIDENT_TYPES.includes(residentType)) {
-    return apiError('INVALID_INPUT', `resident_type must be one of: ${RESIDENT_TYPES.join(', ')}.`, 400)
+  if (!GUEST_TYPES.includes(guestType)) {
+    return apiError('INVALID_INPUT', `guest_type must be one of: ${GUEST_TYPES.join(', ')}.`, 400)
   }
 
   try {
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
     const outcome = await buildQuote({
       nights: countNights(arrival!, departure!),
       roomType,
-      residentType,
+      guestType,
     })
 
     if (!outcome.ok) {
