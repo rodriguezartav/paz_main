@@ -26,6 +26,7 @@ export function GET(request: NextRequest) {
       { method: 'GET', path: '/meal-plans/{id}', auth: true },
       { method: 'POST', path: '/meal-plans', auth: true },
       { method: 'PATCH', path: '/meal-plans/{id}', auth: true },
+      { method: 'DELETE', path: '/meal-plans/{id}', auth: true },
       { method: 'GET', path: '/meal-calendar', auth: true },
       { method: 'GET', path: '/meal-calendar/{date}', auth: true },
       { method: 'PUT', path: '/meal-calendar/{date}', auth: true },
