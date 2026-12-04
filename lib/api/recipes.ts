@@ -47,6 +47,7 @@ const recipeFields = {
   suitable_for_vegetarian: z.boolean(),
   suitable_for_vegan: z.boolean(),
   is_breakfast: z.boolean(),
+  vegetarian_option_id: z.string().uuid().nullable(),
 }
 
 export const createRecipeSchema = z.object({
@@ -59,6 +60,7 @@ export const createRecipeSchema = z.object({
   suitable_for_vegetarian: recipeFields.suitable_for_vegetarian.default(false),
   suitable_for_vegan: recipeFields.suitable_for_vegan.default(false),
   is_breakfast: recipeFields.is_breakfast.optional(),
+  vegetarian_option_id: recipeFields.vegetarian_option_id.optional(),
   ingredients: z.array(recipeIngredientInput).max(100).default([]),
 })
 
@@ -73,6 +75,7 @@ export const updateRecipeSchema = z
     suitable_for_vegetarian: recipeFields.suitable_for_vegetarian.optional(),
     suitable_for_vegan: recipeFields.suitable_for_vegan.optional(),
     is_breakfast: recipeFields.is_breakfast.optional(),
+    vegetarian_option_id: recipeFields.vegetarian_option_id.optional(),
     ingredients: z.array(recipeIngredientInput).max(100).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Send at least one field to update.' })
@@ -110,6 +113,7 @@ export function serializeRecipe(r: Recipe) {
     suitable_for_vegetarian: !!r.suitable_for_vegetarian,
     suitable_for_vegan: !!r.suitable_for_vegan,
     is_breakfast: !!r.is_breakfast,
+    vegetarian_option_id: r.vegetarian_option_id ?? null,
     ingredients: (r.recipe_ingredients || [])
       .map((ri) => ({
         ingredient_id: ri.ingredient_id,

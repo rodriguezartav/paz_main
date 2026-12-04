@@ -15,6 +15,24 @@ export function getMealTotalHeadcount(meal: DailyMealPlanMeal): number {
   return (meal.headcount_eats_all || 0) + (meal.headcount_vegetarian || 0) + (meal.headcount_vegan || 0)
 }
 
+export function getServingHeadcount(meal: DailyMealPlanMeal, servingTarget: string | null | undefined): number {
+  const eatsAll = meal.headcount_eats_all || 0
+  const vegetarian = meal.headcount_vegetarian || 0
+  const vegan = meal.headcount_vegan || 0
+  switch (servingTarget) {
+    case 'eats_all':
+      return eatsAll
+    case 'vegetarian':
+      return vegetarian
+    case 'vegan':
+      return vegan
+    case 'vegetarian_and_vegan':
+      return vegetarian + vegan
+    default:
+      return eatsAll + vegetarian + vegan
+  }
+}
+
 // Prep date = meal_date - prep_day_offset
 export function getPrepDate(mealDate: string, prepDayOffset: number): string {
   const [year, month, day] = mealDate.split('-').map(Number)
@@ -110,17 +128,16 @@ export async function generateShoppingList(startDate: string, endDate: string): 
 
     const mealDate = meal.meal_date!
     const prepDate = getPrepDate(mealDate, meal.prep_day_offset || 0)
-    const mealHeadcount = getMealTotalHeadcount(meal)
-
     for (const recipeEntry of meal.recipes) {
       const recipe = recipeEntry.recipe
       if (!recipe || !recipe.recipe_ingredients) continue
+      const servings = getServingHeadcount(meal, recipeEntry.serving_target)
 
       for (const ri of recipe.recipe_ingredients) {
         if (!ri.ingredient) continue
 
         const item = ensureIngredient(ri.ingredient)
-        const amount = ri.amount * mealHeadcount
+        const amount = ri.amount * servings
         item.recipe_amount += amount
         item.source_breakdown.recipes.push({
           name: `${recipe.name} (served ${mealDate}, prep ${prepDate})`,

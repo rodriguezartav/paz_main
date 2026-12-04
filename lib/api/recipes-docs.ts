@@ -39,6 +39,7 @@ X-API-Key: <PAZ_API_KEY>
 | \`suitable_for_vegetarian\` | boolean | Default \`false\` |
 | \`suitable_for_vegan\` | boolean | Default \`false\`. A vegan recipe should also be vegetarian. |
 | \`is_breakfast\` | boolean | Defaults to \`true\` when \`meal_type\` is \`breakfast\` |
+| \`vegetarian_option_id\` | uuid \\| null | Recipe served to vegetarians instead of this one. When a daily plan is assigned to a calendar day that has vegetarians, this recipe is added automatically as a \`vegetarian_alternative\`. |
 | \`ingredients\` | array | See below |
 
 **Recipe ingredient line** (inside \`recipe.ingredients\`)
@@ -138,6 +139,7 @@ Creates a recipe and its ingredient lines. Returns \`201\` with \`{ "recipe": { 
 | \`meal_type\` | no | Default \`dinner\` |
 | \`type\` | no | Default \`main\` |
 | \`suitable_for_vegetarian\`, \`suitable_for_vegan\`, \`is_breakfast\` | no | booleans |
+| \`vegetarian_option_id\` | no | Recipe id, or \`null\` to unlink |
 | \`ingredients\` | no | Array of \`{ ingredient_name \\| ingredient_id, amount, measurement? }\`. \`measurement\` defaults to the ingredient's own unit. The same ingredient listed twice with the same unit is summed. |
 
 \`\`\`bash

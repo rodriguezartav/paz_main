@@ -17,6 +17,7 @@ interface RecipeFormProps {
   onOpenChange: (open: boolean) => void
   recipe?: Recipe | null
   ingredients: Ingredient[]
+  recipes?: Recipe[]
   onSave: (recipe: { 
     name: string
     english_name: string | null
@@ -25,6 +26,7 @@ interface RecipeFormProps {
     description: string | null
     notes: string | null
     is_breakfast: boolean
+    vegetarian_option_id: string | null
     id?: string
     recipe_ingredients: { ingredient_id: string; amount: number; measurement: string }[]
   }) => void
@@ -38,7 +40,11 @@ interface RecipeIngredientInput {
   measurement: Measurement
 }
 
-export function RecipeForm({ open, onOpenChange, recipe, ingredients, onSave, isLoading }: RecipeFormProps) {
+export function RecipeForm({ open, onOpenChange, recipe, ingredients, recipes = [], onSave, isLoading }: RecipeFormProps) {
+  const [vegetarianOptionId, setVegetarianOptionId] = useState<string | null>(null)
+  const vegetarianRecipes = recipes
+    .filter(r => r.suitable_for_vegetarian && r.id !== recipe?.id)
+    .sort((a, b) => a.name.localeCompare(b.name))
   const [name, setName] = useState('')
   const [englishName, setEnglishName] = useState('')
   const [recipeType, setRecipeType] = useState<RecipeType | null>(null)
@@ -59,6 +65,7 @@ export function RecipeForm({ open, onOpenChange, recipe, ingredients, onSave, is
       setDescription(recipe.description || '')
       setNotes(recipe.notes || '')
       setIsBreakfast(recipe.is_breakfast || false)
+      setVegetarianOptionId(recipe.vegetarian_option_id ?? null)
       setRecipeIngredients(
         (recipe.recipe_ingredients || []).map(ri => ({
           tempId: ri.id,
@@ -75,6 +82,7 @@ export function RecipeForm({ open, onOpenChange, recipe, ingredients, onSave, is
       setDescription('')
       setNotes('')
       setIsBreakfast(false)
+      setVegetarianOptionId(null)
       setRecipeIngredients([])
     }
   }, [recipe])
@@ -121,6 +129,7 @@ export function RecipeForm({ open, onOpenChange, recipe, ingredients, onSave, is
       description: description || null,
       notes: notes || null,
       is_breakfast: isBreakfast,
+      vegetarian_option_id: vegetarianOptionId,
       recipe_ingredients: ingredientData
     })
   }
@@ -207,6 +216,28 @@ export function RecipeForm({ open, onOpenChange, recipe, ingredients, onSave, is
                 placeholder="Cooking tips, variations, etc."
                 rows={3}
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="vegetarian_option">Vegetarian Option</Label>
+              <Select
+                value={vegetarianOptionId ?? 'none'}
+                onValueChange={(value) => setVegetarianOptionId(value === 'none' ? null : value)}
+              >
+                <SelectTrigger id="vegetarian_option">
+                  <SelectValue placeholder="None" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
+                  {vegetarianRecipes.map(r => (
+                    <SelectItem key={r.id} value={r.id}>
+                      {r.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Added to a calendar day automatically when vegetarians are registered for that meal.
+              </p>
             </div>
             <div className="flex items-center space-x-2">
               <Checkbox

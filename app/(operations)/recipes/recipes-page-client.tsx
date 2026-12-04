@@ -50,6 +50,7 @@ export function RecipesPageClient({ initialRecipes, ingredients }: RecipesPageCl
     description: string | null
     notes: string | null
     is_breakfast: boolean
+    vegetarian_option_id: string | null
     id?: string
     recipe_ingredients: { ingredient_id: string; amount: number; measurement: string }[]
   }) => {
@@ -58,12 +59,12 @@ export function RecipesPageClient({ initialRecipes, ingredients }: RecipesPageCl
       if (data.id) {
         await updateRecipeAction(
           data.id,
-          { name: data.name, english_name: data.english_name, type: data.type, meal_type: data.meal_type ?? 'brunch', description: data.description, notes: data.notes, is_breakfast: data.is_breakfast },
+          { name: data.name, english_name: data.english_name, type: data.type, meal_type: data.meal_type ?? 'brunch', description: data.description, notes: data.notes, is_breakfast: data.is_breakfast, vegetarian_option_id: data.vegetarian_option_id },
           data.recipe_ingredients
         )
       } else {
         await createRecipeAction(
-          { name: data.name, english_name: data.english_name, type: data.type, meal_type: data.meal_type ?? 'brunch', description: data.description, notes: data.notes, is_breakfast: data.is_breakfast },
+          { name: data.name, english_name: data.english_name, type: data.type, meal_type: data.meal_type ?? 'brunch', description: data.description, notes: data.notes, is_breakfast: data.is_breakfast, vegetarian_option_id: data.vegetarian_option_id },
           data.recipe_ingredients
         )
       }
@@ -129,6 +130,7 @@ export function RecipesPageClient({ initialRecipes, ingredients }: RecipesPageCl
         open={isFormOpen}
         onOpenChange={setIsFormOpen}
         recipe={editingRecipe}
+        recipes={initialRecipes}
         ingredients={ingredients}
         onSave={handleSave}
         isLoading={isLoading}
