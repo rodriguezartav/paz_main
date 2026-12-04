@@ -10,6 +10,7 @@ type Result = { ok: true } | { ok: false; error: string }
 const planSchema = z.object({
   category: z.enum(['meal_plan', 'activity_plan']),
   name: z.string().trim().min(1, 'Name is required').max(120),
+  english_name: z.string().trim().max(120).nullable(),
   description: z.string().trim().max(500).nullable(),
   default_price: z.number().min(0, 'Price cannot be negative').max(100_000),
   price_unit: z.enum(['per_night', 'per_stay']),

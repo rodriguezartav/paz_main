@@ -384,6 +384,7 @@ export interface ReservationProduct {
   category: ReservationProductCategory
   code: string
   name: string
+  english_name: string | null
   description: string | null
   default_price: number
   price_unit: ReservationProductPriceUnit

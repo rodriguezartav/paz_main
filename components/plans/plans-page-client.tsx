@@ -85,6 +85,9 @@ export function PlansPageClient({ products }: { products: ReservationProduct[] }
                       <div className="flex min-w-0 flex-col gap-0.5">
                         <div className="flex items-center gap-2">
                           <span className="font-medium">{plan.name}</span>
+                          {plan.english_name && (
+                            <span className="text-sm text-muted-foreground">{plan.english_name}</span>
+                          )}
                           {!plan.is_active && <Badge variant="outline">Inactive</Badge>}
                         </div>
                         {plan.description && (

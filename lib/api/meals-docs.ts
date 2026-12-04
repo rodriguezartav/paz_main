@@ -55,6 +55,7 @@ Responses list assignments like this:
 {
   "id": "uuid",
   "name": "Arroz con pollo / Lasaña de berenjena",
+  "english_name": "Chicken and rice / Eggplant lasagna",
   "description": null,
   "active": true,
   "meals": {
@@ -68,7 +69,8 @@ Responses list assignments like this:
 
 **Naming:** if you do not send a \`name\`, the plan is named automatically after the main dishes of
 brunch and dinner, and renamed when you change its meals. Sending a \`name\` keeps it. Renaming a
-recipe never renames plans.
+recipe never renames plans. \`english_name\` is read-only and always built from the English names of
+those same dishes (falling back to the Spanish name when a recipe has no English name).
 
 ### GET /meal-plans
 
@@ -128,10 +130,11 @@ Days built by hand or from other plans are not affected. Always confirm with the
   "date": "2026-03-14",
   "planned": true,
   "plan_id": "uuid",
-  "meal_plan": { "id": "uuid", "name": "…" },
+  "meal_plan": { "id": "uuid", "name": "…", "english_name": "…" },
   "guests": 12,
   "meals": {
     "breakfast": {
+      "time": "07:00",
       "headcount": { "eats_all": 8, "vegetarian": 3, "vegan": 1, "total": 12 },
       "expected_headcount": { "eats_all": 8, "vegetarian": 3, "vegan": 1, "total": 12 },
       "notes": null,
@@ -147,6 +150,7 @@ Days built by hand or from other plans are not affected. Always confirm with the
 - \`headcount\` is what the kitchen cooks for. \`expected_headcount\` is calculated from reservations
   (guests staying that day and their diets). Compare them to spot days that need adjusting.
 - \`meal_plan\` is the plan the day was created from (or \`null\` if built by hand).
+- \`time\` is the service time (HH:MM, Costa Rica): breakfast \`07:00\`, brunch \`11:30\`, dinner \`18:00\`.
 
 ### GET /meal-calendar
 
@@ -201,6 +205,41 @@ from is not changed. Confirm with the user first.
 \`\`\`json
 { "deleted": true, "date": "2026-03-14" }
 \`\`\`
+
+## Public menu
+
+### GET /menu
+
+Read-only, publish-ready menu for external systems (website, screens, apps). Always live: it reads
+the meal calendar on every request (\`Cache-Control: no-store\`). Excludes headcounts and kitchen data.
+
+Query: \`start\` (YYYY-MM-DD, default today in Costa Rica), \`days\` (1–31, default **8**).
+
+\`\`\`bash
+curl "${api}/menu" -H "Authorization: Bearer $PAZ_API_KEY"
+\`\`\`
+
+\`\`\`json
+{
+  "start": "2026-03-14", "end": "2026-03-21", "generated_at": "2026-03-14T12:00:00.000Z",
+  "days": [{
+    "date": "2026-03-14", "weekday": "Saturday", "published": true,
+    "name": "Gallo pinto / Casado", "english_name": "Rice and beans / Plate of the day",
+    "meals": {
+      "breakfast": { "time": "07:00", "notes": null, "dishes": [] },
+      "brunch": { "time": "11:30", "notes": null, "dishes": [] },
+      "dinner": { "time": "18:00", "notes": null, "dishes": [{
+        "recipe_id": "uuid", "name": "Casado", "english_name": "Plate of the day",
+        "description": null, "type": "main", "role": "main", "serving_target": "everyone",
+        "vegetarian": false, "vegan": false
+      }] }
+    }
+  }]
+}
+\`\`\`
+
+\`published: false\` means the date has not been planned yet. A full integration guide for website
+developers is at \`${api}/menu/docs\` (no key needed to read it).
 
 ## Shopping list
 

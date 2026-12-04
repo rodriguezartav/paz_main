@@ -548,7 +548,7 @@ export function ShoppingListPageClient({ ingredients, shortageReports }: Shoppin
                     <div className="col-span-1 text-sm text-muted-foreground">{ing.measurement}</div>
                     <div className="col-span-1 text-sm text-muted-foreground text-center">
                       {rangeLoaded && rangeIng.total_recipe_amount > 0
-                        ? rangeIng.total_recipe_amount.toFixed(1)
+                        ? Math.ceil(rangeIng.total_recipe_amount - 1e-9)
                         : ing.add_to_shopping_list_per_person || '-'}
                     </div>
                     <div className="col-span-2">
