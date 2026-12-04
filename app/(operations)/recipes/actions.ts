@@ -18,6 +18,11 @@ export async function updateRecipeAction(
   return updateRecipe(id, data, ingredients)
 }
 
+export async function setRecipeTypeAction(id: string, type: 'main' | 'side') {
+  if (type !== 'main' && type !== 'side') throw new Error('Invalid recipe type')
+  return updateRecipe(id, { type })
+}
+
 export async function deleteRecipeAction(id: string) {
   return deleteRecipe(id)
 }
