@@ -1,4 +1,7 @@
 import type { NextRequest } from 'next/server'
+import { revalidatePath } from 'next/cache'
+import { deleteRecipe } from '@/lib/db/queries'
+import { getTemplateIdsForRecipe, syncTemplateNames } from '@/lib/db/daily-meals'
 import { apiError, apiJson, apiOptions, requireApiKey } from '@/lib/api/v1'
 import { createClient } from '@/lib/supabase/server'
 import {
@@ -100,5 +103,31 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   } catch (error) {
     console.error('PATCH /api/v1/recipes/[id] failed:', error)
     return apiError('INTERNAL_ERROR', 'Failed to update recipe.', 500)
+  }
+}
+
+/** Deletes a recipe and removes it from every daily meal plan and calendar day that used it. */
+export async function DELETE(request: NextRequest, { params }: Context) {
+  const authError = requireApiKey(request)
+  if (authError) return authError
+
+  const { id } = await params
+  if (!UUID_RE.test(id)) return apiError('INVALID_INPUT', 'id must be a UUID.', 400)
+
+  try {
+    const existing = await fetchRecipe(id)
+    if (!existing) return apiError('NOT_FOUND', 'Recipe not found.', 404)
+
+    const affectedMealPlanIds = await getTemplateIdsForRecipe(id)
+    await deleteRecipe(id)
+    await syncTemplateNames(affectedMealPlanIds)
+
+    revalidateRecipePages(id)
+    revalidatePath('/meal-planner', 'layout')
+    revalidatePath('/shopping-list')
+    return apiJson({ deleted: true, id, affected_meal_plan_ids: affectedMealPlanIds })
+  } catch (error) {
+    console.error('DELETE /api/v1/recipes/[id] failed:', error)
+    return apiError('INTERNAL_ERROR', 'Failed to delete recipe.', 500)
   }
 }

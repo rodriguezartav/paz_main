@@ -10,6 +10,7 @@ import {
 } from '@/lib/api/meals'
 import {
   assignTemplateToDate,
+  deleteDailyMealPlanByDate,
   getDailyMealPlanByDate,
   getDailyMenuTemplateById,
   getMealHeadcountsForRange,
@@ -133,5 +134,26 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   } catch (error) {
     console.error('PATCH /api/v1/meal-calendar/[date] failed:', error)
     return apiError('INTERNAL_ERROR', 'Failed to update day.', 500)
+  }
+}
+
+/** Clears the plan for a date. The daily meal plan it came from is not affected. */
+export async function DELETE(request: NextRequest, { params }: Context) {
+  const authError = requireApiKey(request)
+  if (authError) return authError
+
+  const { date } = await params
+  if (!isValidDate(date)) return apiError('INVALID_INPUT', 'date must be in YYYY-MM-DD format.', 400)
+
+  try {
+    const plan = await getDailyMealPlanByDate(date)
+    if (!plan) return apiError('NOT_FOUND', 'This day has no plan.', 404)
+
+    await deleteDailyMealPlanByDate(date)
+    revalidateMealPages({ dates: [date] })
+    return apiJson({ deleted: true, date })
+  } catch (error) {
+    console.error('DELETE /api/v1/meal-calendar/[date] failed:', error)
+    return apiError('INTERNAL_ERROR', 'Failed to clear day.', 500)
   }
 }

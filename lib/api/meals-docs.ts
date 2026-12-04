@@ -193,6 +193,15 @@ Adjusts an already planned date (404 if not planned yet; use PUT first). Send \`
 Each headcount must include all three numbers (\`eats_all\`, \`vegetarian\`, \`vegan\`, integers 0–500).
 Only this date changes; the daily meal plan it came from stays the same.
 
+### DELETE /meal-calendar/{date}
+
+Clears the plan for one date (404 if the date has no plan). The daily meal plan it came
+from is not changed. Confirm with the user first.
+
+\`\`\`json
+{ "deleted": true, "date": "2026-03-14" }
+\`\`\`
+
 ## Errors
 
 \`\`\`json
