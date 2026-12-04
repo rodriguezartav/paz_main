@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import type { DailyMealPlan } from '@/lib/db/daily-meals'
+import type { DailyMealPlan } from '@/lib/types'
 import type { MealType } from '@/lib/types'
 import { parseDate } from '@/lib/meal-dates'
 import { DayStrip } from './day-strip'
@@ -16,7 +16,7 @@ export function WeekMenu({
   days: string[]
   today: string
   plans: DailyMealPlan[]
-  nextMeal: MealType
+  nextMeal?: MealType
 }) {
   const [selected, setSelected] = useState(today)
   const [hasPickedDay, setHasPickedDay] = useState(false)
