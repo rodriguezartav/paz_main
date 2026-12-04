@@ -69,17 +69,16 @@ export function SidebarNav({ activeSection, onSectionChange }: SidebarNavProps) 
     <aside className="hidden w-64 border-r border-border bg-sidebar md:block">
       <div className="flex h-full flex-col">
         {/* Logo */}
-        <div className="border-b border-border pl-10 py-1">
-          <Link href="/" className="block">
-            
+        <div className="border-b border-border py-3 pl-10">
+          <Link href="/" className="block w-fit">
             <Image
-            src="/logo.png"
-            alt="Paz Operations"
-            width={100}
-            height={30}
-            className="mb-2 h-auto w-auto max-w-[100px]"
-            priority
-          />
+              src="/logo.png"
+              alt="Paz Salvaje"
+              width={64}
+              height={61}
+              className="h-auto w-16"
+              priority
+            />
           </Link>
         </div>
 

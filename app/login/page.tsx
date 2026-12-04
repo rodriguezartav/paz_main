@@ -119,9 +119,10 @@ export default function LoginPage() {
           <div className="flex justify-center">
             <Image
               src="/logo.png"
-              alt="Paz Corcovado"
+              alt="Paz Salvaje"
               width={120}
-              height={40}
+              height={114}
+              className="h-auto w-28"
               priority
             />
           </div>

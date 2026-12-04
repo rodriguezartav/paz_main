@@ -1,7 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { apiError, apiJson, apiOptions, requireApiKey } from '@/lib/api/v1'
 import { createClient } from '@/lib/supabase/server'
-import { syncTemplateNamesForRecipe } from '@/lib/db/daily-meals'
 import {
   fetchRecipe,
   findRecipeByName,
@@ -95,7 +94,6 @@ export async function PATCH(request: NextRequest, { params }: Context) {
 
     if (rows?.ok) await replaceRecipeIngredients(id, rows.rows)
 
-    await syncTemplateNamesForRecipe(id)
     revalidateRecipePages(id)
     const recipe = await fetchRecipe(id)
     return apiJson({ recipe: recipe ? serializeRecipe(recipe) : { id } })
