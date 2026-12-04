@@ -1,4 +1,5 @@
 import { buildApiDocs } from './docs'
+import { buildBookingDocs } from './booking-docs'
 import { buildMealsApiDocs } from './meals-docs'
 import { buildMenuApiDocs } from './menu-docs'
 import { buildRecipesApiDocs } from './recipes-docs'
@@ -12,6 +13,14 @@ type DocSection = {
 }
 
 export const DOC_SECTIONS: DocSection[] = [
+  {
+    key: 'booking',
+    title: 'Website booking guide',
+    path: '/api/v1/booking/docs',
+    summary:
+      'Step-by-step booking flow for the public website: load meal and activity plans, find rooms, quote, book, errors, Next.js example.',
+    build: buildBookingDocs,
+  },
   {
     key: 'reservations',
     title: 'Reservations, rooms and rates',

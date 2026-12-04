@@ -18,6 +18,12 @@ export interface ApiRoom {
   building: { id: string; name: string } | null
   total_beds: number
   available_beds: number
+  /** Whole-room price per night used by room reservations. */
+  nightly_rate: number
+  /** Whether the room can be booked as a whole room. */
+  is_bookable: boolean
+  /** True when bookable and no confirmed room reservation overlaps the requested dates. */
+  room_available: boolean
   beds: ApiBed[]
 }
 
@@ -41,14 +47,26 @@ export async function getRoomsWithAvailability(range?: { arrival: string; depart
 
   const { data: rooms, error: roomsError } = await supabase
     .from('rooms')
-    .select('id, name, description, room_type, is_private, building:buildings (id, name), beds (id, name)')
+    .select(
+      'id, name, description, room_type, is_private, nightly_rate, is_bookable, building:buildings (id, name), beds (id, name)',
+    )
     .order('name', { ascending: true })
 
   if (roomsError) throw roomsError
 
   const occupiedBedIds = new Set<string>()
+  const bookedRoomIds = new Set<string>()
 
   if (range) {
+    const { data: roomBookings, error: roomBookingsError } = await supabase
+      .from('room_reservations')
+      .select('room_id')
+      .eq('status', 'confirmed')
+      .lt('arrival_date', range.departure)
+      .gt('departure_date', range.arrival)
+    if (roomBookingsError) throw roomBookingsError
+    for (const b of roomBookings ?? []) bookedRoomIds.add(b.room_id)
+
     const { data: assignments, error: assignmentsError } = await supabase
       .from('guest_beds')
       .select('bed_id, is_active, guest:guests (arrival_date, departure_date, status)')
@@ -85,6 +103,9 @@ export async function getRoomsWithAvailability(range?: { arrival: string; depart
       building: building ? { id: building.id, name: building.name } : null,
       total_beds: beds.length,
       available_beds: beds.filter((b) => b.available).length,
+      nightly_rate: Number(room.nightly_rate ?? 0),
+      is_bookable: Boolean(room.is_bookable),
+      room_available: Boolean(room.is_bookable) && !bookedRoomIds.has(room.id),
       beds,
     }
   })
