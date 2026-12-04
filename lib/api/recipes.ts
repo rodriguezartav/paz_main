@@ -227,4 +227,6 @@ export async function replaceRecipeIngredients(
 export function revalidateRecipePages(id?: string) {
   revalidatePath('/recipes')
   if (id) revalidatePath(`/recipes/${id}/manage`)
+  revalidatePath('/meal-planner', 'layout')
+  revalidatePath('/shopping-list')
 }

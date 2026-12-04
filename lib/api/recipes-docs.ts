@@ -168,6 +168,9 @@ Updates only the fields you send. Returns \`{ "recipe": { ... } }\`.
 - \`ingredients\`, when sent, **replaces the whole ingredient list**. To add or change one
   ingredient, first \`GET /recipes/{id}\`, edit the list, and send the full list back.
 - Omit \`ingredients\` to leave them unchanged. Send \`[]\` to remove all ingredients.
+- Edits cascade to daily meal plans automatically: plans reference recipes by id, so new
+  ingredients and amounts flow into plans and the shopping list, and renaming a recipe or
+  changing its \`type\` re-generates the names of every daily plan template that uses it.
 
 \`\`\`bash
 curl -X PATCH "${api}/recipes/3d5e..." \\
