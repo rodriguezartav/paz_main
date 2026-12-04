@@ -32,6 +32,7 @@ const navSections = [
     icon: UserCircle,
     items: [
       { href: '/guests', label: 'Guests', icon: Users },
+      { href: '/reservations', label: 'Reservations', icon: BedDouble },
       { href: '/bills', label: 'Bills', icon: Receipt },
       { href: '/book', label: 'New Booking', icon: ClipboardList },
       { href: '/users', label: 'Users', icon: KeyRound },

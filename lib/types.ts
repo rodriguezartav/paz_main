@@ -349,9 +349,30 @@ export interface GuestBill {
   status: BillStatus
   payment_details: string | null
   due_date: string | null
+  reservation_id?: string | null
   created_at: string
   updated_at: string
   guest?: Guest
+}
+
+export type RoomReservationStatus = 'confirmed' | 'cancelled'
+
+export interface RoomReservation {
+  id: string
+  room_id: string
+  arrival_date: string
+  departure_date: string
+  nightly_rate: number
+  total_cost: number
+  status: RoomReservationStatus
+  notes: string | null
+  created_at: string
+  updated_at: string
+  room: { id: string; name: string; room_type: RoomType; building: { id: string; name: string } | null } | null
+  guests: Pick<Guest, 'id' | 'name' | 'email' | 'diet' | 'gender' | 'status'>[]
+  meal_plans: { id: string; name: string }[]
+  activities: Pick<ScheduledActivity, 'id' | 'title' | 'date' | 'start_time'>[]
+  bills: Pick<GuestBill, 'id' | 'guest_id' | 'total' | 'amount_due' | 'status'>[]
 }
 
 // Scheduled Activity Types
