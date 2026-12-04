@@ -11,6 +11,8 @@ import type {
   WeeklyMenuTemplateMealRecipe,
 } from '@/lib/types'
 import { MEAL_TYPES } from '@/lib/types'
+
+const BASE_BREAKFAST_RECIPE_NAME = 'Desayuno Base'
 import { eachDateInRange } from '@/lib/meal-dates'
 import { autoPlanName } from '@/lib/meal-plan-name'
 
@@ -74,15 +76,33 @@ export async function createDailyMenuTemplate(input: { name: string; description
     .single()
   if (error) throw error
 
-  const { error: mealsError } = await supabase.from('daily_menu_template_meals').insert(
-    MEAL_TYPES.map((meal_type, order_index) => ({
-      daily_menu_template_id: template.id,
-      meal_type,
-      order_index,
-      prep_day_offset: 0,
-    }))
-  )
+  const { data: meals, error: mealsError } = await supabase
+    .from('daily_menu_template_meals')
+    .insert(
+      MEAL_TYPES.map((meal_type, order_index) => ({
+        daily_menu_template_id: template.id,
+        meal_type,
+        order_index,
+        prep_day_offset: 0,
+      }))
+    )
+    .select('id, meal_type')
   if (mealsError) throw mealsError
+
+  const breakfastMeal = meals?.find((m) => m.meal_type === 'breakfast')
+  const { data: baseBreakfast } = await supabase
+    .from('recipes')
+    .select('id')
+    .eq('name', BASE_BREAKFAST_RECIPE_NAME)
+    .maybeSingle()
+  if (breakfastMeal && baseBreakfast) {
+    const { error: baseError } = await supabase.from('daily_menu_template_meal_recipes').insert({
+      template_meal_id: breakfastMeal.id,
+      recipe_id: baseBreakfast.id,
+      order_index: 0,
+    })
+    if (baseError) throw baseError
+  }
 
   return (await getDailyMenuTemplateById(template.id)) as DailyMenuTemplate
 }

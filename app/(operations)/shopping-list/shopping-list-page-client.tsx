@@ -397,7 +397,7 @@ export function ShoppingListPageClient({ ingredients, shortageReports }: Shoppin
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-start gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground flex-1">
               <Info className="h-4 w-4 mt-0.5 flex-shrink-0" />
-              <span>Per-person items use the greater headcount between brunch and dinner for each day.</span>
+              <span>Per-person items use the busiest meal of each day (breakfast, brunch, or dinner).</span>
             </div>
             <Button
               onClick={handleLoadRange}

@@ -14,6 +14,7 @@ import type {
   Ingredient,
   DailyMealPlanMeal
 } from '@/lib/types'
+import { MEAL_TYPES } from '@/lib/types'
 
 function getMealTotalHeadcount(meal: DailyMealPlanMeal): number {
   return (meal.headcount_eats_all || 0) + (meal.headcount_vegetarian || 0) + (meal.headcount_vegan || 0)
@@ -306,12 +307,13 @@ export async function generateShoppingListAction(
     // B. Process per-person shopping ingredients
     for (const date of datesInRange) {
       const meals = mealsByDate.get(date) || {}
-      const breakfastTotal = meals.breakfast ? getMealTotalHeadcount(meals.breakfast) : 0
-      const brunchTotal = meals.brunch ? getMealTotalHeadcount(meals.brunch) : 0
-      const dinnerTotal = meals.dinner ? getMealTotalHeadcount(meals.dinner) : 0
-      
+      const mealTotals = MEAL_TYPES.map((type) => {
+        const meal = meals[type]
+        return meal ? getMealTotalHeadcount(meal) : 0
+      })
+
       // Use the busiest meal of the day, or fallback to guest count
-      let peopleFedThatDay = Math.max(breakfastTotal, brunchTotal, dinnerTotal)
+      let peopleFedThatDay = Math.max(0, ...mealTotals)
       if (peopleFedThatDay === 0) {
         peopleFedThatDay = fallbackGuestCount
       }
