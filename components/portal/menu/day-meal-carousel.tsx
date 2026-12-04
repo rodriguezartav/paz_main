@@ -1,4 +1,4 @@
-import type { DailyMealPlan } from '@/lib/db/daily-meals'
+import type { DailyMealPlan } from '@/lib/types'
 import { MEAL_LABELS } from '@/lib/meal-times'
 import { MEAL_TYPES, type MealType } from '@/lib/types'
 import { MealCard } from './meal-card'
