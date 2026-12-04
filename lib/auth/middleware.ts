@@ -5,7 +5,6 @@ import { cookies } from 'next/headers'
 const PUBLIC_ROUTES = [
   '/',
   '/login',
-  '/book',
   '/calendar',
   '/portal',
   '/auth/callback',

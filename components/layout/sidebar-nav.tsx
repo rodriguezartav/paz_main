@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Users, Carrot, ChefHat, UtensilsCrossed, UserCircle, Building2, BedDouble, ClipboardList, LayoutDashboard, CalendarDays, Calendar, KeyRound, LogOut, DollarSign, Receipt, CalendarCheck, ShoppingCart, LayoutTemplate } from 'lucide-react'
+import { Users, Carrot, ChefHat, UtensilsCrossed, UserCircle, Building2, BedDouble, LayoutDashboard, CalendarDays, Calendar, KeyRound, LogOut, DollarSign, Receipt, CalendarCheck, ShoppingCart, LayoutTemplate, Package } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { logout } from '@/app/login/actions'
 import { cn } from '@/lib/utils'
@@ -32,8 +32,8 @@ const navSections = [
     icon: UserCircle,
     items: [
       { href: '/guests', label: 'Guests', icon: Users },
+      { href: '/reservations', label: 'Reservations', icon: BedDouble },
       { href: '/bills', label: 'Bills', icon: Receipt },
-      { href: '/book', label: 'New Booking', icon: ClipboardList },
       { href: '/users', label: 'Users', icon: KeyRound },
     ],
   },
@@ -44,6 +44,7 @@ const navSections = [
       { href: '/buildings', label: 'Manage Buildings', icon: Building2 },
       { href: '/rooms', label: 'Rooms', icon: BedDouble },
       { href: '/rates', label: 'Guest Rates', icon: DollarSign },
+      { href: '/plans', label: 'Meal & Activity Plans', icon: Package },
       { href: '/activities', label: 'Activities', icon: CalendarCheck },
       { href: '/activity-templates', label: 'Activity Templates', icon: LayoutTemplate },
     ],

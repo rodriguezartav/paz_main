@@ -212,7 +212,7 @@ export function ShoppingListPageClient({ ingredients, shortageReports }: Shoppin
         if (typeItems.length > 0) {
           lines.push(typeLabels[type])
           for (const item of typeItems) {
-            lines.push(`- ${item.name}: ${item.final_amount_to_buy.toFixed(1)} ${item.measurement}`)
+            lines.push(`- ${item.name}: ${item.final_amount_to_buy} ${item.measurement}`)
           }
           lines.push('')
         }
@@ -228,7 +228,7 @@ export function ShoppingListPageClient({ ingredients, shortageReports }: Shoppin
         if (typeItems.length > 0) {
           lines.push(typeLabels[type])
           for (const item of typeItems) {
-            lines.push(`- ${item.name}: ${item.final_amount_to_buy.toFixed(1)} ${item.measurement}`)
+            lines.push(`- ${item.name}: ${item.final_amount_to_buy} ${item.measurement}`)
           }
           lines.push('')
         }
@@ -665,7 +665,7 @@ export function ShoppingListPageClient({ ingredients, shortageReports }: Shoppin
                             {group.items.map(item => (
                               <li key={item.ingredient_id} className="text-sm flex justify-between">
                                 <span>{item.name}</span>
-                                <span className="font-medium">{item.final_amount_to_buy.toFixed(1)} {item.measurement}</span>
+                                <span className="font-medium">{item.final_amount_to_buy} {item.measurement}</span>
                               </li>
                             ))}
                           </ul>
@@ -687,7 +687,7 @@ export function ShoppingListPageClient({ ingredients, shortageReports }: Shoppin
                             {group.items.map(item => (
                               <li key={item.ingredient_id} className="text-sm flex justify-between">
                                 <span>{item.name}</span>
-                                <span className="font-medium">{item.final_amount_to_buy.toFixed(1)} {item.measurement}</span>
+                                <span className="font-medium">{item.final_amount_to_buy} {item.measurement}</span>
                               </li>
                             ))}
                           </ul>

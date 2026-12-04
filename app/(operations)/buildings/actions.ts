@@ -44,7 +44,9 @@ export async function createRoomAction(data: { name: string; description: string
     description: data.description || null,
     is_private: data.is_private,
     building_id: data.building_id || null,
-    room_type: (data.room_type || 'double') as 'private' | 'double' | 'triple' | 'quad'
+    room_type: (data.room_type || 'double') as 'private' | 'double' | 'triple' | 'quad',
+    nightly_rate: 0,
+    is_bookable: true,
   })
   revalidatePath('/buildings')
   revalidatePath('/rooms')

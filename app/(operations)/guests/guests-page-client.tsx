@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { GuestCard } from '@/components/guests/guest-card'
+import { GuestList } from '@/components/guests/guest-list'
 import { CheckInForm } from '@/components/guests/check-in-form'
 import { PaymentCard } from '@/components/guests/payment-card'
 import { NewGuestDialog } from '@/components/guests/new-guest-dialog'
@@ -34,15 +34,7 @@ export function GuestsPageClient({ guestsWithPayments }: GuestsPageClientProps) 
 
         {/* Current Guests */}
         <TabsContent value="current" className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {guestsWithPayments.map(({ guest, payment }) => (
-              <GuestCard 
-                key={guest.id} 
-                guest={guest} 
-                payment={payment}
-              />
-            ))}
-          </div>
+          <GuestList guestsWithPayments={guestsWithPayments} />
         </TabsContent>
 
         {/* Self-Service Check-In */}

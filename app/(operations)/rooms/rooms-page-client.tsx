@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Switch } from '@/components/ui/switch'
 import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -33,7 +34,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Building2, Plus, Edit, Trash2, BedDouble, User, UserPlus, Users } from 'lucide-react'
-import type { Room, Bed, Guest, RoomType } from '@/lib/types'
+import type { Room, Bed, Guest, RoomType, Building } from '@/lib/types'
 import {
   createRoomAction,
   updateRoomAction,
@@ -49,11 +50,33 @@ import {
 interface RoomsPageClientProps {
   initialRooms: Room[]
   guests: Guest[]
+  buildings: Building[]
 }
 
-export function RoomsPageClient({ initialRooms, guests }: RoomsPageClientProps) {
+const NO_BUILDING = 'none'
+
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+
+export function RoomsPageClient({ initialRooms: rooms, guests, buildings }: RoomsPageClientProps) {
   const router = useRouter()
-  const [rooms, setRooms] = useState<Room[]>(initialRooms)
+
+  const roomGroups = useMemo(() => {
+    const groups = new Map<string, { key: string; name: string; rooms: Room[] }>()
+    for (const room of rooms) {
+      const key = room.building?.id ?? NO_BUILDING
+      const name = room.building?.name ?? 'No building'
+      if (!groups.has(key)) groups.set(key, { key, name, rooms: [] })
+      groups.get(key)!.rooms.push(room)
+    }
+    const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true })
+    return [...groups.values()]
+      .map((g) => ({ ...g, rooms: [...g.rooms].sort((a, b) => byName(a.name, b.name)) }))
+      .sort((a, b) => {
+        if (a.key === NO_BUILDING) return 1
+        if (b.key === NO_BUILDING) return -1
+        return byName(a.name, b.name)
+      })
+  }, [rooms])
   const [isRoomDialogOpen, setIsRoomDialogOpen] = useState(false)
   const [isBedDialogOpen, setIsBedDialogOpen] = useState(false)
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false)
@@ -72,6 +95,9 @@ export function RoomsPageClient({ initialRooms, guests }: RoomsPageClientProps) 
   const [roomDescription, setRoomDescription] = useState('')
   const [roomIsPrivate, setRoomIsPrivate] = useState(false)
   const [roomType, setRoomType] = useState<RoomType>('double')
+  const [roomRate, setRoomRate] = useState('0')
+  const [roomIsBookable, setRoomIsBookable] = useState(true)
+  const [roomBuildingId, setRoomBuildingId] = useState<string>(NO_BUILDING)
 
   // Bed form state
   const [bedName, setBedName] = useState('')
@@ -86,12 +112,18 @@ export function RoomsPageClient({ initialRooms, guests }: RoomsPageClientProps) 
       setRoomDescription(room.description || '')
       setRoomIsPrivate(room.is_private)
       setRoomType(room.room_type || 'double')
+      setRoomRate(String(room.nightly_rate ?? 0))
+      setRoomIsBookable(room.is_bookable ?? true)
+      setRoomBuildingId(room.building_id ?? NO_BUILDING)
     } else {
       setEditingRoom(null)
       setRoomName('')
       setRoomDescription('')
       setRoomIsPrivate(false)
       setRoomType('double')
+      setRoomRate('0')
+      setRoomIsBookable(true)
+      setRoomBuildingId(NO_BUILDING)
     }
     setIsRoomDialogOpen(true)
   }
@@ -128,21 +160,19 @@ export function RoomsPageClient({ initialRooms, guests }: RoomsPageClientProps) 
   const handleSaveRoom = async () => {
     setIsLoading(true)
     try {
+      const fields = {
+        name: roomName,
+        description: roomDescription || null,
+        is_private: roomIsPrivate,
+        room_type: roomType,
+        nightly_rate: Math.max(0, Number(roomRate) || 0),
+        is_bookable: roomIsBookable,
+        building_id: roomBuildingId === NO_BUILDING ? null : roomBuildingId,
+      }
       if (editingRoom) {
-        await updateRoomAction(editingRoom.id, {
-          name: roomName,
-          description: roomDescription || null,
-          is_private: roomIsPrivate,
-          room_type: roomType,
-        })
+        await updateRoomAction(editingRoom.id, fields)
       } else {
-        await createRoomAction({
-          name: roomName,
-          description: roomDescription || null,
-          is_private: roomIsPrivate,
-          room_type: roomType,
-          building_id: null,
-        })
+        await createRoomAction(fields)
       }
       setIsRoomDialogOpen(false)
       router.refresh()
@@ -240,10 +270,20 @@ export function RoomsPageClient({ initialRooms, guests }: RoomsPageClientProps) 
         </Button>
       </div>
 
-      {/* Rooms Grid */}
+      {/* Rooms grouped by building */}
+      {roomGroups.map((group) => (
+        <section key={group.key} aria-labelledby={`building-${group.key}`} className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between border-b border-border pb-2">
+            <h2 id={`building-${group.key}`} className="text-lg font-semibold text-foreground">
+              {group.name}
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              {group.rooms.length} room{group.rooms.length !== 1 ? 's' : ''}
+            </span>
+          </div>
       <div className="grid gap-6 md:grid-cols-2">
-        {rooms.map((room) => (
-          <Card key={room.id} className="overflow-hidden">
+        {group.rooms.map((room) => (
+          <Card key={room.id} className={room.is_bookable === false ? 'overflow-hidden opacity-70' : 'overflow-hidden'}>
             <CardHeader className="bg-sidebar-accent/30">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
@@ -252,9 +292,12 @@ export function RoomsPageClient({ initialRooms, guests }: RoomsPageClientProps) 
                   </div>
                   <div>
                     <CardTitle className="text-lg">{room.name}</CardTitle>
-                    <div className="flex items-center gap-2 mt-1">
-                      {room.building && (
-                        <Badge variant="outline" className="text-xs">{room.building.name}</Badge>
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
+                      <span className="text-xs font-medium text-foreground">
+                        {currency.format(room.nightly_rate ?? 0)}/night
+                      </span>
+                      {room.is_bookable === false && (
+                        <Badge variant="outline" className="text-xs">Not bookable</Badge>
                       )}
                       {room.is_private && (
                         <Badge variant="secondary" className="text-xs">Private</Badge>
@@ -366,7 +409,11 @@ export function RoomsPageClient({ initialRooms, guests }: RoomsPageClientProps) 
             </CardContent>
           </Card>
         ))}
+      </div>
+        </section>
+      ))}
 
+      <div className="grid gap-6 md:grid-cols-2">
         {rooms.length === 0 && (
           <Card className="col-span-full">
             <CardContent className="flex flex-col items-center justify-center py-12">
@@ -418,6 +465,50 @@ export function RoomsPageClient({ initialRooms, guests }: RoomsPageClientProps) 
               <Label htmlFor="roomIsPrivate" className="text-sm font-normal">
                 Private room (for single bookings)
               </Label>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="roomBuilding">Building</Label>
+              <Select value={roomBuildingId} onValueChange={setRoomBuildingId}>
+                <SelectTrigger id="roomBuilding">
+                  <SelectValue placeholder="Select a building" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_BUILDING}>No building</SelectItem>
+                  {buildings.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="roomRate">Nightly price (USD)</Label>
+              <Input
+                id="roomRate"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.01"
+                value={roomRate}
+                onChange={(e) => setRoomRate(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Split evenly between guests when a reservation is created.
+              </p>
+            </div>
+            <div className="flex items-center justify-between rounded-lg border border-border p-3">
+              <div>
+                <Label htmlFor="roomIsBookable">Bookable</Label>
+                <p className="text-xs text-muted-foreground">
+                  Only bookable rooms appear when creating reservations.
+                </p>
+              </div>
+              <Switch
+                id="roomIsBookable"
+                checked={roomIsBookable}
+                onCheckedChange={setRoomIsBookable}
+              />
             </div>
           </div>
           <DialogFooter>

@@ -144,6 +144,8 @@ export interface Room {
   description: string | null
   is_private: boolean
   room_type: RoomType
+  nightly_rate: number
+  is_bookable: boolean
   created_at: string
   updated_at: string
   beds?: Bed[]
@@ -349,9 +351,57 @@ export interface GuestBill {
   status: BillStatus
   payment_details: string | null
   due_date: string | null
+  reservation_id?: string | null
   created_at: string
   updated_at: string
   guest?: Guest
+}
+
+export type RoomReservationStatus = 'confirmed' | 'cancelled'
+
+export interface RoomReservation {
+  id: string
+  room_id: string
+  arrival_date: string
+  departure_date: string
+  nightly_rate: number
+  total_cost: number
+  status: RoomReservationStatus
+  notes: string | null
+  created_at: string
+  updated_at: string
+  room: { id: string; name: string; room_type: RoomType; building: { id: string; name: string } | null } | null
+  guests: Pick<Guest, 'id' | 'name' | 'email' | 'diet' | 'gender' | 'status'>[]
+  items: RoomReservationItem[]
+  bills: Pick<GuestBill, 'id' | 'guest_id' | 'total' | 'amount_due' | 'status'>[]
+}
+
+export type ReservationProductCategory = 'meal_plan' | 'activity_plan'
+export type ReservationProductPriceUnit = 'per_night' | 'per_stay'
+
+export interface ReservationProduct {
+  id: string
+  category: ReservationProductCategory
+  code: string
+  name: string
+  description: string | null
+  default_price: number
+  price_unit: ReservationProductPriceUnit
+  is_active: boolean
+  sort_order: number
+}
+
+export interface RoomReservationItem {
+  id: string
+  reservation_id: string
+  guest_id: string
+  product_id: string | null
+  category: ReservationProductCategory
+  name: string
+  unit_price: number
+  quantity: number
+  total: number
+  bill_id: string | null
 }
 
 // Scheduled Activity Types
