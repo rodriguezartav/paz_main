@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Loader2, ShoppingCart, Package, ClipboardList, Copy, Check, Info, Search, Filter, AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { WeeklyMealPlan, Ingredient, ShoppingListResult, IngredientType, IngredientShortageReport } from '@/lib/types'
+import type { Ingredient, ShoppingListResult, IngredientType, IngredientShortageReport } from '@/lib/types'
 import { generateShoppingListAction, bulkUpdateIngredientStockAction, fetchIngredientsForRangeAction } from './actions'
 import { resolveShortageAction, resolveAllShortagesAction } from '@/app/portal/actions'
 import {
@@ -25,12 +25,9 @@ import {
 } from '@/components/ui/alert-dialog'
 
 interface ShoppingListPageClientProps {
-  weeklyMealPlans: WeeklyMealPlan[]
   ingredients: Ingredient[]
   shortageReports: IngredientShortageReport[]
 }
-
-const dayOfWeekOrder = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const
 
 type RangeIngredient = {
   id: string
@@ -44,32 +41,11 @@ type RangeIngredient = {
   total_recipe_amount: number
 }
 
-function getDateForDayOfWeek(weekStartDate: string, dayIndex: number): string {
-  // Parse the date parts directly to avoid timezone issues
-  const [year, month, day] = weekStartDate.split('-').map(Number)
-  const startDate = new Date(year, month - 1, day)
-  const targetDate = new Date(startDate)
-  targetDate.setDate(startDate.getDate() + dayIndex)
-  // Format as YYYY-MM-DD without timezone conversion
-  const y = targetDate.getFullYear()
-  const m = String(targetDate.getMonth() + 1).padStart(2, '0')
-  const d = String(targetDate.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
 function formatDate(dateString: string): string {
   // Parse the date parts directly to avoid timezone issues
   const [year, month, day] = dateString.split('-').map(Number)
   const date = new Date(year, month - 1, day)
   return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-}
-
-function formatWeekRange(weekStartDate: string): string {
-  const [year, month, day] = weekStartDate.split('-').map(Number)
-  const start = new Date(year, month - 1, day)
-  const end = new Date(start)
-  end.setDate(start.getDate() + 6)
-  return `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
 }
 
 const typeLabels: Record<IngredientType, string> = {
@@ -96,11 +72,10 @@ const typeColors: Record<IngredientType, string> = {
   other: 'bg-slate-100 text-slate-800'
 }
 
-export function ShoppingListPageClient({ weeklyMealPlans, ingredients, shortageReports }: ShoppingListPageClientProps) {
+export function ShoppingListPageClient({ ingredients, shortageReports }: ShoppingListPageClientProps) {
   const [isPending, startTransition] = useTransition()
   
   // Selection state
-  const [selectedPlanId, setSelectedPlanId] = useState<string>('')
   const [startDate, setStartDate] = useState<string>('')
   const [endDate, setEndDate] = useState<string>('')
   const [rangeLoaded, setRangeLoaded] = useState(false)
@@ -120,18 +95,6 @@ export function ShoppingListPageClient({ weeklyMealPlans, ingredients, shortageR
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Get selected plan details
-  const selectedPlan = weeklyMealPlans.find(p => p.id === selectedPlanId)
-  
-  // Get available dates for the selected week
-  const getAvailableDates = () => {
-    if (!selectedPlan) return []
-    return dayOfWeekOrder.map((_, i) => ({
-      value: getDateForDayOfWeek(selectedPlan.week_start_date, i),
-      label: formatDate(getDateForDayOfWeek(selectedPlan.week_start_date, i))
-    }))
-  }
-
   // Filter ingredients for inventory section
   // When range is loaded, show rangeIngredients; otherwise show default ingredients
   const baseIngredients = rangeLoaded ? rangeIngredients : ingredients
@@ -145,14 +108,9 @@ export function ShoppingListPageClient({ weeklyMealPlans, ingredients, shortageR
     return matchesSearch && matchesType && isRelevant
   })
 
-  // Handle plan selection
-  const handlePlanSelect = (planId: string) => {
-    setSelectedPlanId(planId)
-    const plan = weeklyMealPlans.find(p => p.id === planId)
-    if (plan) {
-      setStartDate(getDateForDayOfWeek(plan.week_start_date, 0))
-      setEndDate(getDateForDayOfWeek(plan.week_start_date, 6))
-    }
+  const handleRangeChange = (start: string, end: string) => {
+    setStartDate(start)
+    setEndDate(end)
     setShoppingList(null)
     setError(null)
     setRangeLoaded(false)
@@ -161,14 +119,14 @@ export function ShoppingListPageClient({ weeklyMealPlans, ingredients, shortageR
 
   // Load ingredients for the selected range
   const handleLoadRange = () => {
-    if (!selectedPlanId || !startDate || !endDate) {
-      setError('Please select a weekly calendar and date range')
+    if (!startDate || !endDate) {
+      setError('Please select a date range')
       return
     }
 
     startTransition(async () => {
       setError(null)
-      const result = await fetchIngredientsForRangeAction(selectedPlanId, startDate, endDate)
+      const result = await fetchIngredientsForRangeAction(startDate, endDate)
       if (result.success && result.ingredients) {
         setRangeIngredients(result.ingredients)
         setRangeLoaded(true)
@@ -213,14 +171,14 @@ export function ShoppingListPageClient({ weeklyMealPlans, ingredients, shortageR
 
   // Generate shopping list
   const handleGenerate = () => {
-    if (!selectedPlanId || !startDate || !endDate) {
-      setError('Please select a weekly calendar and date range')
+    if (!startDate || !endDate) {
+      setError('Please select a date range')
       return
     }
 
     startTransition(async () => {
       setError(null)
-      const result = await generateShoppingListAction(selectedPlanId, startDate, endDate)
+      const result = await generateShoppingListAction(startDate, endDate)
       if (result.success && result.result) {
         setShoppingList(result.result)
       } else {
@@ -410,67 +368,29 @@ export function ShoppingListPageClient({ weeklyMealPlans, ingredients, shortageR
             Select Date Range
           </CardTitle>
           <CardDescription>
-            Choose the existing weekly calendar this shopping list is based on.
+            Pick the days to shop for. Meals come from the daily plans on the Meal Calendar.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Weekly Calendar Week</Label>
-              <Select value={selectedPlanId} onValueChange={handlePlanSelect}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a week" />
-                </SelectTrigger>
-                <SelectContent>
-                  {weeklyMealPlans.map(plan => (
-                    <SelectItem key={plan.id} value={plan.id}>
-                      {formatWeekRange(plan.week_start_date)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="shopping-start">Generate from</Label>
+              <Input
+                id="shopping-start"
+                type="date"
+                value={startDate}
+                onChange={e => handleRangeChange(e.target.value, endDate && endDate < e.target.value ? e.target.value : endDate)}
+              />
             </div>
-            
             <div className="space-y-2">
-              <Label>Generate from</Label>
-              <Select 
-                value={startDate} 
-                onValueChange={setStartDate}
-                disabled={!selectedPlan}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Start date" />
-                </SelectTrigger>
-                <SelectContent>
-                  {getAvailableDates().map(d => (
-                    <SelectItem key={d.value} value={d.value}>
-                      {d.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <div className="space-y-2">
-              <Label>Generate until</Label>
-              <Select 
-                value={endDate} 
-                onValueChange={setEndDate}
-                disabled={!selectedPlan}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="End date" />
-                </SelectTrigger>
-                <SelectContent>
-                  {getAvailableDates()
-                    .filter(d => d.value >= startDate)
-                    .map(d => (
-                      <SelectItem key={d.value} value={d.value}>
-                        {d.label}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="shopping-end">Generate until</Label>
+              <Input
+                id="shopping-end"
+                type="date"
+                min={startDate || undefined}
+                value={endDate}
+                onChange={e => handleRangeChange(startDate, e.target.value)}
+              />
             </div>
           </div>
           
@@ -481,7 +401,7 @@ export function ShoppingListPageClient({ weeklyMealPlans, ingredients, shortageR
             </div>
             <Button
               onClick={handleLoadRange}
-              disabled={isPending || !selectedPlanId || !startDate || !endDate}
+              disabled={isPending || !startDate || !endDate}
             >
               {isPending && !rangeLoaded ? (
                 <>
@@ -679,7 +599,7 @@ export function ShoppingListPageClient({ weeklyMealPlans, ingredients, shortageR
         <CardContent>
           <Button 
             onClick={handleGenerate} 
-            disabled={isPending || !selectedPlanId || !startDate || !endDate}
+            disabled={isPending || !startDate || !endDate}
             size="lg"
             className="w-full sm:w-auto"
           >
@@ -783,11 +703,11 @@ export function ShoppingListPageClient({ weeklyMealPlans, ingredients, shortageR
       )}
 
       {/* Empty State */}
-      {!selectedPlanId && (
+      {(!startDate || !endDate) && (
         <Card className="border-dashed">
           <CardContent className="py-12 text-center">
             <ClipboardList className="h-12 w-12 mx-auto text-muted-foreground/50" />
-            <p className="mt-4 text-muted-foreground">Select a Weekly Calendar week to get started.</p>
+            <p className="mt-4 text-muted-foreground">Pick a start and end date to get started.</p>
           </CardContent>
         </Card>
       )}

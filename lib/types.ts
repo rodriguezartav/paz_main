@@ -224,7 +224,7 @@ export interface WeeklyMealPlan {
 
 export interface WeeklyMealPlanMeal {
   id: string
-  weekly_meal_plan_id: string
+  weekly_meal_plan_id?: string
   day_of_week: DayOfWeek
   meal_type: MealType
   meal_date: string | null
@@ -256,6 +256,61 @@ export interface DietHeadcount {
   vegetarian: number
   vegan: number
   total: number
+}
+
+// Daily meal planning (replaces weekly plans)
+export interface DailyMenuTemplate {
+  id: string
+  name: string
+  description: string | null
+  active: boolean
+  created_at: string
+  updated_at: string
+  meals?: DailyMenuTemplateMeal[]
+}
+
+export interface DailyMenuTemplateMeal {
+  id: string
+  daily_menu_template_id: string
+  meal_type: MealType
+  prep_day_offset: number
+  order_index: number
+  notes: string | null
+  created_at: string
+  updated_at: string
+  recipes?: WeeklyMenuTemplateMealRecipe[]
+}
+
+export interface DailyMealPlan {
+  id: string
+  plan_date: string
+  template_id: string | null
+  notes: string | null
+  created_at: string
+  updated_at: string
+  template?: Pick<DailyMenuTemplate, 'id' | 'name'> | null
+  meals?: DailyMealPlanMeal[]
+}
+
+export interface DailyMealPlanMeal {
+  id: string
+  daily_meal_plan_id: string
+  meal_date: string
+  meal_type: MealType
+  headcount_eats_all: number
+  headcount_vegetarian: number
+  headcount_vegan: number
+  prep_day_offset: number
+  notes: string | null
+  created_at: string
+  updated_at: string
+  recipes?: WeeklyMealPlanRecipe[]
+}
+
+export interface DayMealHeadcounts {
+  brunch: DietHeadcount
+  dinner: DietHeadcount
+  guests: number
 }
 
 // Rate Rule Types
@@ -365,7 +420,7 @@ export interface ShoppingListCalculatedItem {
 export interface ShoppingListResult {
   items: ShoppingListCalculatedItem[]
   date_range: { start: string; end: string }
-  weekly_meal_plan_id: string
+  weekly_meal_plan_id?: string
   generated_at: string
 }
 

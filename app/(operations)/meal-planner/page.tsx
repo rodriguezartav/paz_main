@@ -1,13 +1,12 @@
-import { getWeeklyMenuTemplates } from '@/lib/db/queries'
+import { getDailyMenuTemplates } from '@/lib/db/daily-meals'
 import { MealPlannerClient } from './meal-planner-client'
 
 export const metadata = {
   title: 'Meal Planner - Paz Operations',
-  description: 'Weekly menu templates for meal planning'
+  description: 'Daily meal plans you can assign to any day of the month',
 }
 
 export default async function MealPlannerPage() {
-  const templates = await getWeeklyMenuTemplates()
-  
+  const templates = await getDailyMenuTemplates()
   return <MealPlannerClient initialTemplates={templates} />
 }

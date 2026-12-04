@@ -23,7 +23,7 @@ const navSections = [
       { href: '/ingredients', label: 'Ingredients', icon: Carrot },
       { href: '/recipes', label: 'Recipes', icon: ChefHat },
       { href: '/meal-planner', label: 'Meal Planner', icon: CalendarDays },
-      { href: '/weekly-calendar', label: 'Weekly Calendar', icon: Calendar },
+      { href: '/meal-calendar', label: 'Meal Calendar', icon: Calendar },
       { href: '/shopping-list', label: 'Shopping List', icon: ShoppingCart },
     ],
   },

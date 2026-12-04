@@ -1,0 +1,458 @@
+import { createClient } from '@/lib/supabase/server'
+import type {
+  DailyMenuTemplate,
+  DailyMenuTemplateMeal,
+  DailyMealPlan,
+  DailyMealPlanMeal,
+  DayMealHeadcounts,
+  DietHeadcount,
+  MealType,
+  WeeklyMealPlanRecipe,
+  WeeklyMenuTemplateMealRecipe,
+} from '@/lib/types'
+import { eachDateInRange } from '@/lib/meal-dates'
+
+const MEAL_TYPES: MealType[] = ['brunch', 'dinner']
+
+// Times a guest must be on site to be counted for a meal (HH:MM).
+const MEAL_TIMES: Record<MealType, string> = { brunch: '10:00', dinner: '18:00' }
+
+const TEMPLATE_SELECT = `
+  *,
+  meals:daily_menu_template_meals (
+    *,
+    recipes:daily_menu_template_meal_recipes ( *, recipe:recipes (*) )
+  )
+`
+
+const PLAN_SELECT = `
+  *,
+  template:daily_menu_templates ( id, name ),
+  meals:daily_meal_plan_meals (
+    *,
+    recipes:daily_meal_plan_recipes ( *, recipe:recipes (*) )
+  )
+`
+
+function sortTemplate<T extends { meals?: { meal_type: MealType; recipes?: { order_index: number }[] }[] }>(t: T): T {
+  t.meals?.sort((a, b) => MEAL_TYPES.indexOf(a.meal_type) - MEAL_TYPES.indexOf(b.meal_type))
+  t.meals?.forEach(m => m.recipes?.sort((a, b) => a.order_index - b.order_index))
+  return t
+}
+
+// ---------------------------------------------------------------------------
+// Daily menu templates
+// ---------------------------------------------------------------------------
+
+export async function getDailyMenuTemplates(): Promise<DailyMenuTemplate[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('daily_menu_templates')
+    .select(TEMPLATE_SELECT)
+    .order('name', { ascending: true })
+  if (error) throw error
+  return (data || []).map(sortTemplate)
+}
+
+export async function getDailyMenuTemplateById(id: string): Promise<DailyMenuTemplate | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('daily_menu_templates')
+    .select(TEMPLATE_SELECT)
+    .eq('id', id)
+    .single()
+  if (error) return null
+  return sortTemplate(data)
+}
+
+export async function createDailyMenuTemplate(input: { name: string; description: string | null }): Promise<DailyMenuTemplate> {
+  const supabase = await createClient()
+  const { data: template, error } = await supabase
+    .from('daily_menu_templates')
+    .insert({ name: input.name, description: input.description, active: true })
+    .select()
+    .single()
+  if (error) throw error
+
+  const { error: mealsError } = await supabase.from('daily_menu_template_meals').insert(
+    MEAL_TYPES.map((meal_type, order_index) => ({
+      daily_menu_template_id: template.id,
+      meal_type,
+      order_index,
+      prep_day_offset: 0,
+    }))
+  )
+  if (mealsError) throw mealsError
+
+  return (await getDailyMenuTemplateById(template.id)) as DailyMenuTemplate
+}
+
+export async function updateDailyMenuTemplate(
+  id: string,
+  updates: Partial<{ name: string; description: string | null; active: boolean }>
+): Promise<DailyMenuTemplate> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('daily_menu_templates')
+    .update({ ...updates, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function deleteDailyMenuTemplate(id: string): Promise<void> {
+  const supabase = await createClient()
+  const { error } = await supabase.from('daily_menu_templates').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function duplicateDailyMenuTemplate(id: string, newName: string): Promise<DailyMenuTemplate> {
+  const supabase = await createClient()
+  const original = await getDailyMenuTemplateById(id)
+  if (!original) throw new Error('Template not found')
+
+  const { data: copy, error } = await supabase
+    .from('daily_menu_templates')
+    .insert({ name: newName, description: original.description, active: true })
+    .select()
+    .single()
+  if (error) throw error
+
+  for (const meal of original.meals || []) {
+    const { data: newMeal, error: mealError } = await supabase
+      .from('daily_menu_template_meals')
+      .insert({
+        daily_menu_template_id: copy.id,
+        meal_type: meal.meal_type,
+        prep_day_offset: meal.prep_day_offset,
+        order_index: meal.order_index,
+        notes: meal.notes,
+      })
+      .select()
+      .single()
+    if (mealError) throw mealError
+
+    if (meal.recipes?.length) {
+      const { error: recipesError } = await supabase.from('daily_menu_template_meal_recipes').insert(
+        meal.recipes.map(r => ({
+          template_meal_id: newMeal.id,
+          recipe_id: r.recipe_id,
+          recipe_role: r.recipe_role,
+          serving_target: r.serving_target,
+          order_index: r.order_index,
+          notes: r.notes,
+        }))
+      )
+      if (recipesError) throw recipesError
+    }
+  }
+
+  return (await getDailyMenuTemplateById(copy.id)) as DailyMenuTemplate
+}
+
+export async function updateDailyTemplateMeal(
+  id: string,
+  updates: Partial<{ prep_day_offset: number; notes: string | null }>
+): Promise<DailyMenuTemplateMeal> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('daily_menu_template_meals')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+async function nextOrderIndex(table: string, column: string, parentId: string): Promise<number> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from(table)
+    .select('order_index')
+    .eq(column, parentId)
+    .order('order_index', { ascending: false })
+    .limit(1)
+  return data && data.length > 0 ? data[0].order_index + 1 : 0
+}
+
+export async function addRecipeToDailyTemplateMeal(
+  templateMealId: string,
+  recipeId: string,
+  recipeRole: string,
+  servingTarget: string
+): Promise<WeeklyMenuTemplateMealRecipe> {
+  const supabase = await createClient()
+  const order_index = await nextOrderIndex('daily_menu_template_meal_recipes', 'template_meal_id', templateMealId)
+  const { data, error } = await supabase
+    .from('daily_menu_template_meal_recipes')
+    .insert({
+      template_meal_id: templateMealId,
+      recipe_id: recipeId,
+      recipe_role: recipeRole,
+      serving_target: servingTarget,
+      order_index,
+    })
+    .select('*, recipe:recipes (*)')
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function removeRecipeFromDailyTemplateMeal(id: string): Promise<void> {
+  const supabase = await createClient()
+  const { error } = await supabase.from('daily_menu_template_meal_recipes').delete().eq('id', id)
+  if (error) throw error
+}
+
+// ---------------------------------------------------------------------------
+// Guest headcounts per day, derived from stays and check-in/out times
+// ---------------------------------------------------------------------------
+
+interface StayRow {
+  diet: string | null
+  arrival_date: string
+  departure_date: string
+  check_in_time: string | null
+  check_out_time: string | null
+}
+
+function emptyHeadcount(): DietHeadcount {
+  return { eats_all: 0, vegetarian: 0, vegan: 0, total: 0 }
+}
+
+function isPresentForMeal(stay: StayRow, date: string, mealType: MealType): boolean {
+  const time = MEAL_TIMES[mealType]
+  const checkIn = (stay.check_in_time || '15:00').slice(0, 5)
+  const checkOut = (stay.check_out_time || '11:00').slice(0, 5)
+  const arrived = stay.arrival_date < date || (stay.arrival_date === date && checkIn <= time)
+  const notLeft = stay.departure_date > date || (stay.departure_date === date && checkOut >= time)
+  return arrived && notLeft
+}
+
+function addDiet(count: DietHeadcount, diet: string | null) {
+  if (diet === 'vegan') count.vegan++
+  else if (diet === 'vegetarian') count.vegetarian++
+  else count.eats_all++
+  count.total++
+}
+
+export async function getMealHeadcountsForRange(
+  startDate: string,
+  endDate: string
+): Promise<Record<string, DayMealHeadcounts>> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('guests')
+    .select('diet, arrival_date, departure_date, check_in_time, check_out_time')
+    .lte('arrival_date', endDate)
+    .gte('departure_date', startDate)
+    .in('status', ['checked_in', 'staying', 'upcoming', 'checked_out'])
+  if (error) throw error
+
+  const stays = (data || []) as StayRow[]
+  const result: Record<string, DayMealHeadcounts> = {}
+
+  for (const date of eachDateInRange(startDate, endDate)) {
+    const brunch = emptyHeadcount()
+    const dinner = emptyHeadcount()
+    let guests = 0
+    for (const stay of stays) {
+      if (stay.arrival_date > date || stay.departure_date < date) continue
+      guests++
+      if (isPresentForMeal(stay, date, 'brunch')) addDiet(brunch, stay.diet)
+      if (isPresentForMeal(stay, date, 'dinner')) addDiet(dinner, stay.diet)
+    }
+    result[date] = { brunch, dinner, guests }
+  }
+  return result
+}
+
+// ---------------------------------------------------------------------------
+// Daily meal plans (one per calendar date)
+// ---------------------------------------------------------------------------
+
+function sortPlan(plan: DailyMealPlan): DailyMealPlan {
+  return sortTemplate(plan)
+}
+
+export async function getDailyMealPlansInRange(startDate: string, endDate: string): Promise<DailyMealPlan[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('daily_meal_plans')
+    .select(PLAN_SELECT)
+    .gte('plan_date', startDate)
+    .lte('plan_date', endDate)
+    .order('plan_date', { ascending: true })
+  if (error) throw error
+  return (data || []).map(sortPlan)
+}
+
+export async function getDailyMealPlanByDate(date: string): Promise<DailyMealPlan | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('daily_meal_plans')
+    .select(PLAN_SELECT)
+    .eq('plan_date', date)
+    .maybeSingle()
+  if (error || !data) return null
+  return sortPlan(data)
+}
+
+export async function deleteDailyMealPlanByDate(date: string): Promise<void> {
+  const supabase = await createClient()
+  const { error } = await supabase.from('daily_meal_plans').delete().eq('plan_date', date)
+  if (error) throw error
+}
+
+/**
+ * Creates (or replaces) the plan for a date. When a template is given, its
+ * meals and recipes are copied so the day can be tweaked independently.
+ */
+export async function assignTemplateToDate(date: string, templateId: string | null): Promise<DailyMealPlan> {
+  const supabase = await createClient()
+  const [template, headcounts] = await Promise.all([
+    templateId ? getDailyMenuTemplateById(templateId) : Promise.resolve(null),
+    getMealHeadcountsForRange(date, date),
+  ])
+  if (templateId && !template) throw new Error('Template not found')
+
+  await deleteDailyMealPlanByDate(date)
+
+  const { data: plan, error } = await supabase
+    .from('daily_meal_plans')
+    .insert({ plan_date: date, template_id: templateId })
+    .select()
+    .single()
+  if (error) throw error
+
+  const counts = headcounts[date]
+  for (const mealType of MEAL_TYPES) {
+    const templateMeal = template?.meals?.find(m => m.meal_type === mealType)
+    const hc = counts?.[mealType] ?? emptyHeadcount()
+    const { data: meal, error: mealError } = await supabase
+      .from('daily_meal_plan_meals')
+      .insert({
+        daily_meal_plan_id: plan.id,
+        meal_date: date,
+        meal_type: mealType,
+        headcount_eats_all: hc.eats_all,
+        headcount_vegetarian: hc.vegetarian,
+        headcount_vegan: hc.vegan,
+        prep_day_offset: templateMeal?.prep_day_offset ?? 0,
+        notes: templateMeal?.notes ?? null,
+      })
+      .select()
+      .single()
+    if (mealError) throw mealError
+
+    if (templateMeal?.recipes?.length) {
+      const { error: recipesError } = await supabase.from('daily_meal_plan_recipes').insert(
+        templateMeal.recipes.map(r => ({
+          meal_plan_meal_id: meal.id,
+          recipe_id: r.recipe_id,
+          recipe_role: r.recipe_role,
+          serving_target: r.serving_target,
+          order_index: r.order_index,
+          notes: r.notes,
+        }))
+      )
+      if (recipesError) throw recipesError
+    }
+  }
+
+  return (await getDailyMealPlanByDate(date)) as DailyMealPlan
+}
+
+export async function updateDailyPlanMealHeadcounts(
+  mealId: string,
+  headcounts: { headcount_eats_all: number; headcount_vegetarian: number; headcount_vegan: number }
+): Promise<DailyMealPlanMeal> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('daily_meal_plan_meals')
+    .update({ ...headcounts, updated_at: new Date().toISOString() })
+    .eq('id', mealId)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function refreshDailyPlanHeadcounts(startDate: string, endDate: string): Promise<void> {
+  const supabase = await createClient()
+  const [headcounts, plans] = await Promise.all([
+    getMealHeadcountsForRange(startDate, endDate),
+    getDailyMealPlansInRange(startDate, endDate),
+  ])
+  for (const plan of plans) {
+    for (const meal of plan.meals || []) {
+      const hc = headcounts[meal.meal_date]?.[meal.meal_type]
+      if (!hc) continue
+      const { error } = await supabase
+        .from('daily_meal_plan_meals')
+        .update({
+          headcount_eats_all: hc.eats_all,
+          headcount_vegetarian: hc.vegetarian,
+          headcount_vegan: hc.vegan,
+        })
+        .eq('id', meal.id)
+      if (error) throw error
+    }
+  }
+}
+
+export async function addRecipeToDailyPlanMeal(
+  mealId: string,
+  recipeId: string,
+  recipeRole: string,
+  servingTarget: string
+): Promise<WeeklyMealPlanRecipe> {
+  const supabase = await createClient()
+  const order_index = await nextOrderIndex('daily_meal_plan_recipes', 'meal_plan_meal_id', mealId)
+  const { data, error } = await supabase
+    .from('daily_meal_plan_recipes')
+    .insert({
+      meal_plan_meal_id: mealId,
+      recipe_id: recipeId,
+      recipe_role: recipeRole,
+      serving_target: servingTarget,
+      order_index,
+    })
+    .select('*, recipe:recipes (*)')
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function removeRecipeFromDailyPlanMeal(id: string): Promise<void> {
+  const supabase = await createClient()
+  const { error } = await supabase.from('daily_meal_plan_recipes').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function getDailyMealPlansWithIngredientsInRange(
+  startDate: string,
+  endDate: string
+): Promise<DailyMealPlan[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('daily_meal_plans')
+    .select(`
+      *,
+      meals:daily_meal_plan_meals (
+        *,
+        recipes:daily_meal_plan_recipes (
+          *,
+          recipe:recipes ( *, recipe_ingredients ( *, ingredient:ingredients (*) ) )
+        )
+      )
+    `)
+    .gte('plan_date', startDate)
+    .lte('plan_date', endDate)
+    .order('plan_date', { ascending: true })
+  if (error) throw error
+  return data || []
+}

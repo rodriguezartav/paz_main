@@ -1832,7 +1832,7 @@ export async function getMealsWithPrepDateInRange(
   startDate: string, 
   endDate: string,
   maxPrepDayOffset: number = 7
-): Promise<WeeklyMealPlanMeal[]> {
+): Promise<import('@/lib/types').DailyMealPlanMeal[]> {
   const supabase = await createClient()
   
   // Calculate the extended end date to capture meals with prep_day_offset
@@ -1843,10 +1843,10 @@ export async function getMealsWithPrepDateInRange(
   const extendedEndStr = `${extendedEnd.getFullYear()}-${String(extendedEnd.getMonth() + 1).padStart(2, '0')}-${String(extendedEnd.getDate()).padStart(2, '0')}`
   
   const { data, error } = await supabase
-    .from('weekly_meal_plan_meals')
+    .from('daily_meal_plan_meals')
     .select(`
       *,
-      recipes:weekly_meal_plan_recipes(
+      recipes:daily_meal_plan_recipes(
         *,
         recipe:recipes(
           *,

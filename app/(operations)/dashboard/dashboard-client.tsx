@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import type { Guest, Room, Recipe, WeeklyMealPlan, DayOfWeek } from '@/lib/types'
+import type { Guest, Room, Recipe, DailyMealPlan } from '@/lib/types'
 import { 
   UtensilsCrossed, 
   Users, 
@@ -26,7 +26,7 @@ interface DashboardClientProps {
   guests: Guest[]
   rooms: Room[]
   recipes: Recipe[]
-  mealPlans: WeeklyMealPlan[]
+  mealPlans: DailyMealPlan[]
   startDate: string
   endDate: string
 }
@@ -86,37 +86,16 @@ export function DashboardClient({
     }
   }
 
-  // Get day of week from date
-  const getDayOfWeek = (date: Date): DayOfWeek => {
-    const days: DayOfWeek[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-    return days[date.getDay()]
-  }
-
-  // Get meals for a specific date from meal plans
   const getMealsForDay = (dateString: string) => {
-    const date = new Date(dateString + 'T00:00:00')
-    const dayOfWeek = getDayOfWeek(date)
-    
-    // Find the meal plan that covers this date
-    for (const plan of mealPlans) {
-      const weekStart = new Date(plan.week_start_date + 'T00:00:00')
-      const weekEnd = new Date(weekStart)
-      weekEnd.setDate(weekEnd.getDate() + 6)
-      
-      if (date >= weekStart && date <= weekEnd) {
-        // Found the plan, get meals for this day
-        const brunchMeal = plan.meals?.find(m => m.day_of_week === dayOfWeek && m.meal_type === 'brunch')
-        const dinnerMeal = plan.meals?.find(m => m.day_of_week === dayOfWeek && m.meal_type === 'dinner')
-        
-        return {
-          brunch: brunchMeal?.recipes?.map(r => r.recipe).filter(Boolean) || [],
-          dinner: dinnerMeal?.recipes?.map(r => r.recipe).filter(Boolean) || [],
-          hasPlan: true
-        }
-      }
+    const plan = mealPlans.find(p => p.plan_date === dateString)
+    if (!plan) return { brunch: [], dinner: [], hasPlan: false }
+    const brunchMeal = plan.meals?.find(m => m.meal_type === 'brunch')
+    const dinnerMeal = plan.meals?.find(m => m.meal_type === 'dinner')
+    return {
+      brunch: brunchMeal?.recipes?.map(r => r.recipe).filter(Boolean) || [],
+      dinner: dinnerMeal?.recipes?.map(r => r.recipe).filter(Boolean) || [],
+      hasPlan: true,
     }
-    
-    return { brunch: [], dinner: [], hasPlan: false }
   }
 
   return (

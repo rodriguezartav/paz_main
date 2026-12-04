@@ -1,4 +1,5 @@
-import { getDashboardGuests, getRoomOccupancyForDateRange, getRecipes, getMealPlansForDateRange } from '@/lib/db/queries'
+import { getDashboardGuests, getRoomOccupancyForDateRange, getRecipes } from '@/lib/db/queries'
+import { getDailyMealPlansInRange } from '@/lib/db/daily-meals'
 import { DashboardClient } from './dashboard-client'
 
 export const metadata = {
@@ -34,7 +35,7 @@ export default async function DashboardPage() {
     getDashboardGuests(startDate, endDate),
     getRoomOccupancyForDateRange(startDate, endDate),
     getRecipes(),
-    getMealPlansForDateRange(startDate, endDate),
+    getDailyMealPlansInRange(startDate, endDate),
   ])
   
   return (
