@@ -7,7 +7,13 @@ import {
   serializeMealPlan,
   updateMealPlanSchema,
 } from '@/lib/api/meals'
-import { getDailyMenuTemplateById, syncTemplateNames, updateDailyMenuTemplate } from '@/lib/db/daily-meals'
+import {
+  deleteDailyMenuTemplate,
+  getDailyMenuTemplateById,
+  syncTemplateNames,
+  updateDailyMenuTemplate,
+} from '@/lib/db/daily-meals'
+import { createClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -79,5 +85,33 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   } catch (error) {
     console.error('PATCH /api/v1/meal-plans/[id] failed:', error)
     return apiError('INTERNAL_ERROR', 'Failed to update meal plan.', 500)
+  }
+}
+
+export async function DELETE(request: NextRequest, { params }: Context) {
+  const authError = requireApiKey(request)
+  if (authError) return authError
+
+  const { id } = await params
+  if (!UUID_RE.test(id)) return apiError('INVALID_INPUT', 'id must be a UUID.', 400)
+
+  try {
+    const existing = await getDailyMenuTemplateById(id)
+    if (!existing) return apiError('NOT_FOUND', 'Meal plan not found.', 404)
+
+    const supabase = await createClient()
+    const { data: days, error: daysError } = await supabase
+      .from('daily_meal_plans')
+      .select('plan_date')
+      .eq('template_id', id)
+    if (daysError) throw daysError
+
+    await deleteDailyMenuTemplate(id)
+    const removedDates = (days || []).map(d => d.plan_date as string)
+    revalidateMealPages({ templateId: id, dates: removedDates })
+    return apiJson({ deleted: true, id, removed_calendar_dates: removedDates })
+  } catch (error) {
+    console.error('DELETE /api/v1/meal-plans/[id] failed:', error)
+    return apiError('INTERNAL_ERROR', 'Failed to delete meal plan.', 500)
   }
 }

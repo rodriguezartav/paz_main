@@ -110,6 +110,15 @@ Updates any of \`name\`, \`description\`, \`active\`, \`meals\`. Send at least o
 Changing a plan does **not** change days already on the calendar; re-plan those days with
 \`PUT /meal-calendar/{date}\` if needed.
 
+### DELETE /meal-plans/{id}
+
+Permanently deletes the plan **and every meal calendar day that was planned with it**.
+Days built by hand or from other plans are not affected. Always confirm with the user first.
+
+\`\`\`json
+{ "deleted": true, "id": "uuid", "removed_calendar_dates": ["2026-03-14", "2026-03-21"] }
+\`\`\`
+
 ## Meal calendar
 
 **Calendar day object**

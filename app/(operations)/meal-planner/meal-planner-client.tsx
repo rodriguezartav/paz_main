@@ -206,7 +206,7 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {deleteTarget?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Days already assigned on the calendar keep their copied menu. This cannot be undone.
+              Every meal calendar day planned with this menu will also be removed. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
