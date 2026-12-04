@@ -19,9 +19,11 @@ read rates, get a price quote and create reservations at Paz from another applic
 
 | Endpoint | Auth |
 | --- | --- |
-| \`GET /rooms\`, \`GET /rates\`, \`GET /rates/quote\` | Public, no key |
+| \`GET /rooms\`, \`GET /rates\`, \`GET /rates/quote\`, \`GET /plans\`, \`GET /room-reservations/quote\` | Public, no key |
 | \`GET /reservations\`, \`GET /reservations/{id}\`, \`POST /reservations\` | API key required |
-| \`GET /plans\`, \`GET /room-reservations\`, \`GET /room-reservations/{id}\`, \`POST /room-reservations\`, \`POST /room-reservations/{id}/items\` | API key required |
+| \`GET /room-reservations\`, \`GET /room-reservations/{id}\`, \`POST /room-reservations\`, \`POST /room-reservations/{id}/items\` | API key required |
+
+Building a booking page for the website? Start with the step-by-step guide: \`${api}/booking/docs\`.
 
 Send the key in a header (either form works):
 
@@ -250,11 +252,22 @@ Reservations screen. The room cost is split evenly into one bill per guest, and 
 activity plans are billed to each guest. Unlike the single-guest booking above, **prices can be
 overridden** by the caller.
 
-### GET /plans (API key)
+### GET /plans (public)
 
-Lists the active meal and activity plans with their default prices:
-\`{ "count": 2, "plans": [{ "id": "...", "category": "meal_plan", "code": "full_board", "name": "...", "default_price": 25, "price_unit": "per_night" }] }\`.
-\`per_night\` plans are charged \`unit_price * nights\`; \`per_stay\` plans once.
+Lists the active meal and activity plans with their default prices. Optional \`category\` filter
+(\`meal_plan\` | \`activity_plan\`). Response:
+\`{ "count": 2, "meal_plans": [...], "activity_plans": [...], "plans": [{ "id": "...", "category": "meal_plan", "code": "full_board", "name": "...", "english_name": "...", "description": "...", "default_price": 25, "price_unit": "per_night", "currency": "USD" }] }\`.
+\`per_night\` plans are charged \`unit_price * nights\` per guest; \`per_stay\` plans once per guest.
+
+### GET /room-reservations/quote (public)
+
+Prices a whole-room booking with default prices. Params: \`room_id\`, \`arrival_date\`, \`departure_date\`,
+\`guests\` (1–20, default 1), \`meal_plan\` and \`activity_plan\` (plan codes, optional).
+Returns \`available\` and \`quote\` with \`nights\`, \`nightly_rate\`, \`room_total\`, \`room_share_per_guest\`,
+\`plans[]\` (\`unit_price\`, \`quantity\`, \`per_guest\`, \`total\`), \`plans_total\` and \`total\`.
+
+\`GET /rooms\` also returns \`nightly_rate\`, \`is_bookable\` and \`room_available\` (bookable and no
+overlapping room reservation for the requested dates) for whole-room bookings.
 
 ### POST /room-reservations (API key)
 
