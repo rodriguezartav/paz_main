@@ -143,7 +143,7 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
           </CardContent>
         </Card>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {visible.map(template => {
             const brunch = recipeNames(template, 'brunch')
             const dinner = recipeNames(template, 'dinner')
