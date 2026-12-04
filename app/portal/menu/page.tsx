@@ -1,10 +1,11 @@
 import { ChefHat } from 'lucide-react'
 import { getDailyMealPlansInRange } from '@/lib/db/daily-meals'
 import { addDays, eachDateInRange, parseDate, todayInCostaRica } from '@/lib/meal-dates'
-import { MEAL_SERVICE_TIMES } from '@/lib/meal-times'
+import { MEAL_LABELS, MEAL_SERVICE_TIMES } from '@/lib/meal-times'
 import { MEAL_TYPES, type MealType } from '@/lib/types'
 import { DayStrip } from '@/components/portal/menu/day-strip'
 import { MealCard } from '@/components/portal/menu/meal-card'
+import { MealCarousel } from '@/components/portal/menu/meal-carousel'
 
 function nowInCostaRicaHHMM(): string {
   return new Intl.DateTimeFormat('en-GB', {
@@ -75,7 +76,10 @@ export default async function PortalMenuPage() {
                     Menu not yet planned
                   </p>
                 ) : (
-                  <div className="grid gap-3 md:grid-cols-3">
+                  <MealCarousel
+                    labels={MEAL_TYPES.map((t) => MEAL_LABELS[t])}
+                    initialIndex={isToday && nextMeal ? MEAL_TYPES.indexOf(nextMeal) : 0}
+                  >
                     {MEAL_TYPES.map((t) => (
                       <MealCard
                         key={t}
@@ -84,7 +88,7 @@ export default async function PortalMenuPage() {
                         isNext={isToday && t === nextMeal}
                       />
                     ))}
-                  </div>
+                  </MealCarousel>
                 )}
               </article>
             )
