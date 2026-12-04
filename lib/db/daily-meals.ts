@@ -503,7 +503,12 @@ export async function updateDailyPlanMealHeadcounts(
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('daily_meal_plan_meals')
-    .update({ ...headcounts, updated_at: new Date().toISOString() })
+    .update({
+      headcount_eats_all: headcounts.headcount_eats_all,
+      headcount_vegetarian: headcounts.headcount_vegetarian,
+      headcount_vegan: headcounts.headcount_vegan,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', mealId)
     .select()
     .single()
