@@ -33,6 +33,7 @@ export function GET(request: NextRequest) {
       { method: 'PUT', path: '/meal-calendar/{date}', auth: true },
       { method: 'PATCH', path: '/meal-calendar/{date}', auth: true },
       { method: 'DELETE', path: '/meal-calendar/{date}', auth: true },
+      { method: 'GET', path: '/shopping-list', auth: true },
       { method: 'GET', path: '/rooms', auth: false },
       { method: 'GET', path: '/rates', auth: false },
       { method: 'GET', path: '/rates/quote', auth: false },
