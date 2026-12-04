@@ -47,12 +47,21 @@ export async function createSession(user: User): Promise<void> {
   const sessionValue = Buffer.from(JSON.stringify(sessionData)).toString('base64')
   
   cookieStore.set(SESSION_COOKIE, sessionValue, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    ...sessionCookieAttributes(),
     maxAge: SESSION_MAX_AGE,
-    path: '/',
   })
+}
+
+// The v0 preview embeds the dev server in a cross-site iframe, where browsers
+// drop SameSite=Lax cookies. Dev uses SameSite=None; Secure so sessions persist.
+function sessionCookieAttributes() {
+  const isProduction = process.env.NODE_ENV === 'production'
+  return {
+    httpOnly: true,
+    secure: true,
+    sameSite: isProduction ? ('lax' as const) : ('none' as const),
+    path: '/',
+  }
 }
 
 // Get current session
@@ -75,7 +84,7 @@ export async function getSession(): Promise<SessionData | null> {
 // Destroy session
 export async function destroySession(): Promise<void> {
   const cookieStore = await cookies()
-  cookieStore.delete(SESSION_COOKIE)
+  cookieStore.set(SESSION_COOKIE, '', { ...sessionCookieAttributes(), maxAge: 0 })
 }
 
 // Get user by username

@@ -28,19 +28,6 @@ export async function authMiddleware(request: NextRequest) {
     return NextResponse.next()
   }
   
-  // v0 preview environment doesn't support cookie persistence across client-side navigation
-  // Only bypass auth in v0 preview (vusercontent.net domains)
-  const host = request.headers.get('host') || ''
-  const referer = request.headers.get('referer') || ''
-  
-  // Check if we're in v0 preview - be very specific to avoid bypassing auth in production
-  const isV0Preview = host.includes('vusercontent.net') || 
-                      referer.includes('vusercontent.net')
-  
-  if (isV0Preview) {
-    return NextResponse.next()
-  }
-  
   // Allow public routes
   if (isPublicRoute(pathname)) {
     return NextResponse.next()
