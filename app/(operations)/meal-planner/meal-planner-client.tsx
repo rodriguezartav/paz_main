@@ -143,7 +143,7 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
           </CardContent>
         </Card>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {visible.map(template => {
             const brunch = recipeNames(template, 'brunch')
             const dinner = recipeNames(template, 'dinner')
@@ -155,15 +155,15 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <Link
                     href={`/meal-planner/${template.id}`}
-                    className="truncate text-sm font-semibold text-foreground after:absolute after:inset-0 focus-visible:outline-none"
+                    className="text-pretty break-words text-sm font-semibold leading-snug text-foreground after:absolute after:inset-0 focus-visible:outline-none"
                   >
                     {template.name}
                     {!template.active && <span className="ml-2 text-xs font-normal text-muted-foreground">(inactive)</span>}
                   </Link>
                   {([['Brunch', brunch, Sun], ['Dinner', dinner, Moon]] as const).map(([label, names, Icon]) => (
-                    <p key={label} className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                      <Icon className="h-3.5 w-3.5 shrink-0 text-primary" aria-label={label} />
-                      <span className="truncate">{names.length > 0 ? names.join(', ') : 'No recipes'}</span>
+                    <p key={label} className="flex min-w-0 items-start gap-1.5 text-xs leading-snug text-muted-foreground">
+                      <Icon className="mt-px h-3.5 w-3.5 shrink-0 text-primary" aria-label={label} />
+                      <span className="break-words">{names.length > 0 ? names.join(', ') : 'No recipes'}</span>
                     </p>
                   ))}
                 </div>
