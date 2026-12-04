@@ -4,11 +4,19 @@ import { MEAL_TYPES, type MealType } from '@/lib/types'
 import { MealCard } from './meal-card'
 import { MealCarousel } from './meal-carousel'
 
-export function DayMealCarousel({ plan, nextMeal }: { plan: DailyMealPlan; nextMeal?: MealType }) {
+export function DayMealCarousel({
+  plan,
+  nextMeal,
+  startAtNextMeal = true,
+}: {
+  plan: DailyMealPlan
+  nextMeal?: MealType
+  startAtNextMeal?: boolean
+}) {
   return (
     <MealCarousel
       labels={MEAL_TYPES.map((t) => MEAL_LABELS[t])}
-      initialIndex={nextMeal ? MEAL_TYPES.indexOf(nextMeal) : 0}
+      initialIndex={nextMeal && startAtNextMeal ? MEAL_TYPES.indexOf(nextMeal) : 0}
     >
       {MEAL_TYPES.map((t) => (
         <MealCard
