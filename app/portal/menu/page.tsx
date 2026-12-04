@@ -71,7 +71,8 @@ export default async function PortalMenuPage() {
                   {!plan ? (
                     <p className="text-sm italic text-muted-foreground">Menu not yet planned</p>
                   ) : (
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid gap-4 md:grid-cols-3">
+                      <MealList label="Breakfast" time="8:00 AM" meal={plan.meals?.find(m => m.meal_type === 'breakfast')} />
                       <MealList label="Brunch" time="10:00 AM" meal={plan.meals?.find(m => m.meal_type === 'brunch')} />
                       <MealList label="Dinner" time="6:00 PM" meal={plan.meals?.find(m => m.meal_type === 'dinner')} />
                     </div>

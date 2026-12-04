@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Sun, Moon, Printer, ArrowLeft } from 'lucide-react'
+import { Coffee, Sun, Moon, Printer, ArrowLeft } from 'lucide-react'
 import type { DailyMealPlan, DailyMealPlanMeal } from '@/lib/types'
 import { parseDate } from '@/lib/meal-dates'
 
@@ -111,7 +111,8 @@ export function PrintMenuClient({ start, end, plans }: PrintMenuClientProps) {
                       <p className="text-xs text-gray-500">{d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</p>
                       {plan.template && <p className="mt-1 text-[11px] text-gray-500">{plan.template.name}</p>}
                     </div>
-                    <div className="grid flex-1 grid-cols-2 divide-x divide-gray-200">
+                    <div className="grid flex-1 grid-cols-3 divide-x divide-gray-200">
+                      <MealColumn label="Breakfast" icon={Coffee} meal={plan.meals?.find(m => m.meal_type === 'breakfast')} />
                       <MealColumn label="Brunch" icon={Sun} meal={plan.meals?.find(m => m.meal_type === 'brunch')} />
                       <MealColumn label="Dinner" icon={Moon} meal={plan.meals?.find(m => m.meal_type === 'dinner')} />
                     </div>

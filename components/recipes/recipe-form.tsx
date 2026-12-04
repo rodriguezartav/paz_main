@@ -183,6 +183,7 @@ export function RecipeForm({ open, onOpenChange, recipe, ingredients, onSave, is
                   <SelectValue placeholder="Select meal type" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="breakfast">Breakfast</SelectItem>
                   <SelectItem value="brunch">Brunch</SelectItem>
                   <SelectItem value="dinner">Dinner</SelectItem>
                 </SelectContent>

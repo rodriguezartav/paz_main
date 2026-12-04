@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ArrowLeft, Check } from 'lucide-react'
 import type { DailyMenuTemplate, DailyMenuTemplateMeal, MealType, Recipe } from '@/lib/types'
+import { MEAL_TYPES } from '@/lib/types'
 import { MealSlotCard } from '@/components/meals/meal-slot-card'
 import { AddRecipeDialog } from '@/components/meals/add-recipe-dialog'
 import { addRecipeToMealAction, removeRecipeFromMealAction, updateMealAction, updateTemplateAction } from '../actions'
@@ -104,8 +105,8 @@ export function TemplateEditorClient({ template: initial, recipes }: TemplateEdi
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {(['brunch', 'dinner'] as MealType[]).map(type => {
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {MEAL_TYPES.map(type => {
           const meal = mealFor(type)
           if (!meal) return null
           return (

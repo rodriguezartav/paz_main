@@ -252,7 +252,7 @@ export async function generateShoppingListAction(
     }
 
     // Filter meals where prep_date falls in our shopping range and group by date
-    const mealsByDate = new Map<string, { brunch?: DailyMealPlanMeal; dinner?: DailyMealPlanMeal }>()
+    const mealsByDate = new Map<string, Partial<Record<DailyMealPlanMeal['meal_type'], DailyMealPlanMeal>>>()
     const mealsForRecipes: DailyMealPlanMeal[] = []
     
     for (const meal of allMeals) {
@@ -272,11 +272,7 @@ export async function generateShoppingListAction(
           mealsByDate.set(mealDate, {})
         }
         const dateEntry = mealsByDate.get(mealDate)!
-        if (meal.meal_type === 'brunch') {
-          dateEntry.brunch = meal
-        } else if (meal.meal_type === 'dinner') {
-          dateEntry.dinner = meal
-        }
+        dateEntry[meal.meal_type] = meal
       }
     }
 
@@ -310,11 +306,12 @@ export async function generateShoppingListAction(
     // B. Process per-person shopping ingredients
     for (const date of datesInRange) {
       const meals = mealsByDate.get(date) || {}
+      const breakfastTotal = meals.breakfast ? getMealTotalHeadcount(meals.breakfast) : 0
       const brunchTotal = meals.brunch ? getMealTotalHeadcount(meals.brunch) : 0
       const dinnerTotal = meals.dinner ? getMealTotalHeadcount(meals.dinner) : 0
       
-      // Use max of brunch/dinner, or fallback to guest count
-      let peopleFedThatDay = Math.max(brunchTotal, dinnerTotal)
+      // Use the busiest meal of the day, or fallback to guest count
+      let peopleFedThatDay = Math.max(breakfastTotal, brunchTotal, dinnerTotal)
       if (peopleFedThatDay === 0) {
         peopleFedThatDay = fallbackGuestCount
       }

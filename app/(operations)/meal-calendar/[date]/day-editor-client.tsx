@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ArrowLeft, ChevronLeft, ChevronRight, Printer, RefreshCw } from 'lucide-react'
 import type { DailyMealPlan, DailyMealPlanMeal, DayMealHeadcounts, MealType, Recipe } from '@/lib/types'
+import { MEAL_TYPES } from '@/lib/types'
 import { addDays, formatLongDate } from '@/lib/meal-dates'
 import { MealSlotCard } from '@/components/meals/meal-slot-card'
 import { AddRecipeDialog } from '@/components/meals/add-recipe-dialog'
@@ -171,8 +172,8 @@ export function DayEditorClient({ date, plan: initialPlan, recipes, templates, g
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
       {plan ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {(['brunch', 'dinner'] as MealType[]).map(type => {
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {MEAL_TYPES.map(type => {
             const meal = plan.meals?.find(m => m.meal_type === type)
             if (!meal) return null
             const total = meal.headcount_eats_all + meal.headcount_vegetarian + meal.headcount_vegan

@@ -1,5 +1,6 @@
 import { getDailyMealPlansInRange, getDailyMenuTemplates, getMealHeadcountsForRange } from '@/lib/db/daily-meals'
 import { getMonthGrid, isValidMonthString, todayInCostaRica } from '@/lib/meal-dates'
+import { MEAL_TYPES } from '@/lib/types'
 import { MealCalendarClient, type CalendarDayPlan } from './meal-calendar-client'
 
 export const metadata = {
@@ -25,13 +26,12 @@ export default async function MealCalendarPage({ searchParams }: PageProps) {
 
   const planByDate: Record<string, CalendarDayPlan> = {}
   for (const plan of plans) {
-    const recipeNames = (meal: 'brunch' | 'dinner') =>
-      (plan.meals?.find(m => m.meal_type === meal)?.recipes || [])
-        .map(r => r.recipe?.name)
-        .filter((n): n is string => !!n)
-    const mealCounts = (meal: 'brunch' | 'dinner') => {
-      const m = plan.meals?.find(x => x.meal_type === meal)
-      return m
+    const recipes = {} as CalendarDayPlan['recipes']
+    const counts = {} as CalendarDayPlan['counts']
+    for (const type of MEAL_TYPES) {
+      const m = plan.meals?.find(x => x.meal_type === type)
+      recipes[type] = (m?.recipes || []).map(r => r.recipe?.name).filter((n): n is string => !!n)
+      counts[type] = m
         ? {
             mealId: m.id,
             headcount_eats_all: m.headcount_eats_all,
@@ -43,10 +43,8 @@ export default async function MealCalendarPage({ searchParams }: PageProps) {
     planByDate[plan.plan_date] = {
       templateId: plan.template_id,
       templateName: plan.template?.name ?? null,
-      brunch: recipeNames('brunch'),
-      dinner: recipeNames('dinner'),
-      brunchCounts: mealCounts('brunch'),
-      dinnerCounts: mealCounts('dinner'),
+      recipes,
+      counts,
     }
   }
 

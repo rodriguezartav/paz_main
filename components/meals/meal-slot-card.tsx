@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Moon, Plus, Sun, X } from 'lucide-react'
+import { Coffee, Moon, Plus, Sun, X } from 'lucide-react'
 import type { MealType, Recipe, RecipeRole, ServingTarget } from '@/lib/types'
 
 interface SlotRecipe {
@@ -33,7 +33,7 @@ export function MealSlotCard({
   onAddRecipe,
   onRemoveRecipe,
 }: MealSlotCardProps) {
-  const Icon = mealType === 'brunch' ? Sun : Moon
+  const Icon = mealType === 'breakfast' ? Coffee : mealType === 'brunch' ? Sun : Moon
   return (
     <Card className="flex flex-col">
       <CardHeader className="flex flex-row items-center justify-between gap-2 border-b py-3">

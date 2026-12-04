@@ -86,7 +86,9 @@ export interface Ingredient {
 }
 
 // Recipe Types
-export type MealType = 'brunch' | 'dinner'
+export type MealType = 'breakfast' | 'brunch' | 'dinner'
+
+export const MEAL_TYPES: MealType[] = ['breakfast', 'brunch', 'dinner']
 export type RecipeType = 'salad' | 'sauce' | 'soup' | 'main' | 'side' | 'dessert'
 
 export interface RecipeIngredient {
@@ -308,6 +310,7 @@ export interface DailyMealPlanMeal {
 }
 
 export interface DayMealHeadcounts {
+  breakfast: DietHeadcount
   brunch: DietHeadcount
   dinner: DietHeadcount
   guests: number

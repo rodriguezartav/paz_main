@@ -10,13 +10,12 @@ import type {
   WeeklyMealPlanRecipe,
   WeeklyMenuTemplateMealRecipe,
 } from '@/lib/types'
+import { MEAL_TYPES } from '@/lib/types'
 import { eachDateInRange } from '@/lib/meal-dates'
 import { autoPlanName } from '@/lib/meal-plan-name'
 
-const MEAL_TYPES: MealType[] = ['brunch', 'dinner']
-
 // Times a guest must be on site to be counted for a meal (HH:MM).
-const MEAL_TIMES: Record<MealType, string> = { brunch: '10:00', dinner: '18:00' }
+const MEAL_TIMES: Record<MealType, string> = { breakfast: '08:00', brunch: '10:00', dinner: '18:00' }
 
 const TEMPLATE_SELECT = `
   *,
@@ -283,16 +282,18 @@ export async function getMealHeadcountsForRange(
   const result: Record<string, DayMealHeadcounts> = {}
 
   for (const date of eachDateInRange(startDate, endDate)) {
+    const breakfast = emptyHeadcount()
     const brunch = emptyHeadcount()
     const dinner = emptyHeadcount()
     let guests = 0
     for (const stay of stays) {
       if (stay.arrival_date > date || stay.departure_date < date) continue
       guests++
+      if (isPresentForMeal(stay, date, 'breakfast')) addDiet(breakfast, stay.diet)
       if (isPresentForMeal(stay, date, 'brunch')) addDiet(brunch, stay.diet)
       if (isPresentForMeal(stay, date, 'dinner')) addDiet(dinner, stay.diet)
     }
-    result[date] = { brunch, dinner, guests }
+    result[date] = { breakfast, brunch, dinner, guests }
   }
   return result
 }

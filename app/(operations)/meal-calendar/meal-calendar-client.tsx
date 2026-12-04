@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   ChevronLeft,
   ChevronRight,
+  Coffee,
   ExternalLink,
   Moon,
   Printer,
@@ -20,7 +21,8 @@ import {
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { DayMealHeadcounts, DietHeadcount } from '@/lib/types'
+import type { DayMealHeadcounts, DietHeadcount, MealType } from '@/lib/types'
+import { MEAL_TYPES } from '@/lib/types'
 import { eachDateInRange, formatLongDate, formatMonthLabel, parseDate, shiftMonth } from '@/lib/meal-dates'
 import { assignTemplateAction, clearDaysAction, refreshHeadcountsAction } from './actions'
 import { MealHeadcountEditor, type MealCounts } from '@/components/meals/meal-headcount-editor'
@@ -28,10 +30,14 @@ import { MealHeadcountEditor, type MealCounts } from '@/components/meals/meal-he
 export interface CalendarDayPlan {
   templateId: string | null
   templateName: string | null
-  brunch: string[]
-  dinner: string[]
-  brunchCounts: PlanMealCounts | null
-  dinnerCounts: PlanMealCounts | null
+  recipes: Record<MealType, string[]>
+  counts: Record<MealType, PlanMealCounts | null>
+}
+
+const MEAL_META: Record<MealType, { label: string; icon: typeof Sun }> = {
+  breakfast: { label: 'Breakfast', icon: Coffee },
+  brunch: { label: 'Brunch', icon: Sun },
+  dinner: { label: 'Dinner', icon: Moon },
 }
 
 type PlanMealCounts = MealCounts & { mealId: string }
@@ -92,7 +98,10 @@ export function MealCalendarClient({ month, today, grid, planByDate, headcounts,
 
   const stats = useMemo(() => {
     const planned = monthDates.filter(d => planByDate[d]).length
-    const meals = monthDates.reduce((sum, d) => sum + (headcounts[d]?.brunch.total ?? 0) + (headcounts[d]?.dinner.total ?? 0), 0)
+    const meals = monthDates.reduce(
+      (sum, d) => sum + MEAL_TYPES.reduce((s, t) => s + (headcounts[d]?.[t].total ?? 0), 0),
+      0
+    )
     const unplannedWithGuests = monthDates.filter(d => !planByDate[d] && (headcounts[d]?.guests ?? 0) > 0).length
     return { planned, meals, unplannedWithGuests }
   }, [monthDates, planByDate, headcounts])
@@ -289,14 +298,16 @@ export function MealCalendarClient({ month, today, grid, planByDate, headcounts,
 
                     {(hasGuests || plan) && (
                       <span className="mt-auto flex gap-2 text-[11px] tabular-nums text-muted-foreground">
-                        <span className="flex items-center gap-0.5">
-                          <Sun className="h-3 w-3" aria-hidden="true" />
-                          {plan?.brunchCounts ? sumCounts(plan.brunchCounts) : (hc?.brunch.total ?? 0)}
-                        </span>
-                        <span className="flex items-center gap-0.5">
-                          <Moon className="h-3 w-3" aria-hidden="true" />
-                          {plan?.dinnerCounts ? sumCounts(plan.dinnerCounts) : (hc?.dinner.total ?? 0)}
-                        </span>
+                        {MEAL_TYPES.map(type => {
+                          const { icon: Icon, label } = MEAL_META[type]
+                          const counts = plan?.counts[type]
+                          return (
+                            <span key={type} className="flex items-center gap-0.5" title={label}>
+                              <Icon className="h-3 w-3" aria-hidden="true" />
+                              {counts ? sumCounts(counts) : (hc?.[type].total ?? 0)}
+                            </span>
+                          )
+                        })}
                       </span>
                     )}
                   </button>
@@ -333,33 +344,27 @@ export function MealCalendarClient({ month, today, grid, planByDate, headcounts,
               {single && singlePlan ? (
                 <div className="flex flex-col gap-2">
                   <p className="text-xs text-muted-foreground">People to cook for. Changes save automatically.</p>
-                  {singlePlan.brunchCounts && (
-                    <MealHeadcountEditor
-                      key={`${single}-brunch`}
-                      mealId={singlePlan.brunchCounts.mealId}
-                      date={single}
-                      label="Brunch"
-                      icon={Sun}
-                      initial={singlePlan.brunchCounts}
-                      fromStays={singleCounts?.brunch}
-                    />
-                  )}
-                  {singlePlan.dinnerCounts && (
-                    <MealHeadcountEditor
-                      key={`${single}-dinner`}
-                      mealId={singlePlan.dinnerCounts.mealId}
-                      date={single}
-                      label="Dinner"
-                      icon={Moon}
-                      initial={singlePlan.dinnerCounts}
-                      fromStays={singleCounts?.dinner}
-                    />
-                  )}
+                  {MEAL_TYPES.map(type => {
+                    const counts = singlePlan.counts[type]
+                    if (!counts) return null
+                    return (
+                      <MealHeadcountEditor
+                        key={`${single}-${type}`}
+                        mealId={counts.mealId}
+                        date={single}
+                        label={MEAL_META[type].label}
+                        icon={MEAL_META[type].icon}
+                        initial={counts}
+                        fromStays={singleCounts?.[type]}
+                      />
+                    )
+                  })}
                 </div>
               ) : single && singleCounts ? (
                 <div className="flex flex-col gap-2">
-                  <DietBreakdown label="Brunch" icon={Sun} count={singleCounts.brunch} />
-                  <DietBreakdown label="Dinner" icon={Moon} count={singleCounts.dinner} />
+                  {MEAL_TYPES.map(type => (
+                    <DietBreakdown key={type} label={MEAL_META[type].label} icon={MEAL_META[type].icon} count={singleCounts[type]} />
+                  ))}
                   <p className="text-xs text-muted-foreground">Assign a plan to adjust the number of people.</p>
                 </div>
               ) : null}
@@ -370,14 +375,12 @@ export function MealCalendarClient({ month, today, grid, planByDate, headcounts,
                     <span className="font-medium">{singlePlan.templateName ?? 'Custom day'}</span>
                     <Badge variant="secondary">Assigned</Badge>
                   </div>
-                  <p className="text-muted-foreground">
-                    <span className="font-medium text-foreground">Brunch:</span>{' '}
-                    {singlePlan.brunch.join(', ') || 'No recipes'}
-                  </p>
-                  <p className="text-muted-foreground">
-                    <span className="font-medium text-foreground">Dinner:</span>{' '}
-                    {singlePlan.dinner.join(', ') || 'No recipes'}
-                  </p>
+                  {MEAL_TYPES.map(type => (
+                    <p key={type} className="text-muted-foreground">
+                      <span className="font-medium text-foreground">{MEAL_META[type].label}:</span>{' '}
+                      {singlePlan.recipes[type].join(', ') || 'No recipes'}
+                    </p>
+                  ))}
                 </div>
               )}
 
