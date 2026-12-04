@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createRecipe, updateRecipe, deleteRecipe } from '@/lib/db/queries'
-import { syncTemplateNamesForRecipe, getTemplateIdsForRecipe, syncTemplateNames } from '@/lib/db/daily-meals'
+import { getTemplateIdsForRecipe, syncTemplateNames } from '@/lib/db/daily-meals'
 import type { Recipe } from '@/lib/types'
 
 export async function createRecipeAction(
@@ -30,7 +30,6 @@ export async function setRecipeTypeAction(id: string, type: 'main' | 'side') {
 }
 
 async function cascadeRecipeChange(id: string) {
-  await syncTemplateNamesForRecipe(id)
   revalidatePath('/recipes')
   revalidatePath(`/recipes/${id}/manage`)
   revalidatePath('/meal-planner', 'layout')

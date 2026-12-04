@@ -169,8 +169,10 @@ Updates only the fields you send. Returns \`{ "recipe": { ... } }\`.
   ingredient, first \`GET /recipes/{id}\`, edit the list, and send the full list back.
 - Omit \`ingredients\` to leave them unchanged. Send \`[]\` to remove all ingredients.
 - Edits cascade to daily meal plans automatically: plans reference recipes by id, so new
-  ingredients and amounts flow into plans and the shopping list, and renaming a recipe or
-  changing its \`type\` re-generates the names of every daily plan template that uses it.
+  ingredients, amounts, and the new recipe name show up in plans and the shopping list.
+- Daily meal plan names are **not** changed when you rename a recipe or change its \`type\`.
+  Plan names are kept as they are; they are only generated when recipes are assigned to or
+  removed from a plan's meals.
 
 \`\`\`bash
 curl -X PATCH "${api}/recipes/3d5e..." \\
