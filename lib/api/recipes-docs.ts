@@ -182,6 +182,16 @@ curl -X PATCH "${api}/recipes/3d5e..." \\
   -d '{ "type": "side", "suitable_for_vegan": true }'
 \`\`\`
 
+### DELETE /recipes/{id}
+
+Permanently deletes the recipe. It is removed from every daily meal plan and meal calendar
+day that used it (the plans and days themselves stay). The names of affected daily meal
+plans are regenerated from their remaining main dishes. Always confirm with the user first.
+
+\`\`\`json
+{ "deleted": true, "id": "uuid", "affected_meal_plan_ids": ["uuid"] }
+\`\`\`
+
 ### GET /ingredients
 
 Lists ingredients ordered by name (max 1000).
