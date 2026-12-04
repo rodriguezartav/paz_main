@@ -40,6 +40,11 @@ export function GET(request: NextRequest) {
       { method: 'GET', path: '/reservations', auth: true },
       { method: 'GET', path: '/reservations/{id}', auth: true },
       { method: 'POST', path: '/reservations', auth: true },
+      { method: 'GET', path: '/plans', auth: true },
+      { method: 'GET', path: '/room-reservations', auth: true },
+      { method: 'GET', path: '/room-reservations/{id}', auth: true },
+      { method: 'POST', path: '/room-reservations', auth: true },
+      { method: 'POST', path: '/room-reservations/{id}/items', auth: true },
     ],
   })
 }

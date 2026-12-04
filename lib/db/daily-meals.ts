@@ -358,11 +358,27 @@ function sortPlan(plan: DailyMealPlan): DailyMealPlan {
   return sortTemplate(plan)
 }
 
-export async function getDailyMealPlansInRange(startDate: string, endDate: string): Promise<DailyMealPlan[]> {
+const PLAN_SELECT_WITH_INGREDIENTS = `
+  *,
+  template:daily_menu_templates ( id, name ),
+  meals:daily_meal_plan_meals (
+    *,
+    recipes:daily_meal_plan_recipes (
+      *,
+      recipe:recipes ( *, recipe_ingredients ( *, ingredient:ingredients (*) ) )
+    )
+  )
+`
+
+export async function getDailyMealPlansInRange(
+  startDate: string,
+  endDate: string,
+  options: { withIngredients?: boolean } = {},
+): Promise<DailyMealPlan[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('daily_meal_plans')
-    .select(PLAN_SELECT)
+    .select(options.withIngredients ? PLAN_SELECT_WITH_INGREDIENTS : PLAN_SELECT)
     .gte('plan_date', startDate)
     .lte('plan_date', endDate)
     .order('plan_date', { ascending: true })
