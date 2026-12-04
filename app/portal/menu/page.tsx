@@ -2,20 +2,9 @@ import Image from 'next/image'
 import { ChefHat } from 'lucide-react'
 import { getDailyMealPlansInRange } from '@/lib/db/daily-meals'
 import { addDays, eachDateInRange, parseDate, todayInCostaRica } from '@/lib/meal-dates'
-import { MEAL_LABELS, MEAL_SERVICE_TIMES } from '@/lib/meal-times'
-import { MEAL_TYPES, type MealType } from '@/lib/types'
+import { getNextMealType } from '@/lib/meal-times'
 import { DayStrip } from '@/components/portal/menu/day-strip'
-import { MealCard } from '@/components/portal/menu/meal-card'
-import { MealCarousel } from '@/components/portal/menu/meal-carousel'
-
-function nowInCostaRicaHHMM(): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'America/Costa_Rica',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date())
-}
+import { DayMealCarousel } from '@/components/portal/menu/day-meal-carousel'
 
 export default async function PortalMenuPage() {
   const today = todayInCostaRica()
@@ -24,13 +13,7 @@ export default async function PortalMenuPage() {
   const plansByDate = new Map(plans.map((p) => [p.plan_date, p]))
   const days = eachDateInRange(today, end)
 
-  // A meal stays "next up" until an hour after service starts
-  const now = nowInCostaRicaHHMM()
-  const nextMeal: MealType | undefined = MEAL_TYPES.find((t) => {
-    const [h, m] = MEAL_SERVICE_TIMES[t].split(':').map(Number)
-    const until = `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`
-    return now < until
-  })
+  const nextMeal = getNextMealType()
 
   return (
     <div className="flex flex-col gap-4">
@@ -81,19 +64,7 @@ export default async function PortalMenuPage() {
                     Menu not yet planned
                   </p>
                 ) : (
-                  <MealCarousel
-                    labels={MEAL_TYPES.map((t) => MEAL_LABELS[t])}
-                    initialIndex={isToday && nextMeal ? MEAL_TYPES.indexOf(nextMeal) : 0}
-                  >
-                    {MEAL_TYPES.map((t) => (
-                      <MealCard
-                        key={t}
-                        mealType={t}
-                        meal={plan.meals?.find((m) => m.meal_type === t)}
-                        isNext={isToday && t === nextMeal}
-                      />
-                    ))}
-                  </MealCarousel>
+                  <DayMealCarousel plan={plan} nextMeal={isToday ? nextMeal : undefined} />
                 )}
               </article>
             )
