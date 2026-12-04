@@ -23,13 +23,21 @@ import { cn } from '@/lib/utils'
 import type { DayMealHeadcounts, DietHeadcount } from '@/lib/types'
 import { eachDateInRange, formatLongDate, formatMonthLabel, parseDate, shiftMonth } from '@/lib/meal-dates'
 import { assignTemplateAction, clearDaysAction, refreshHeadcountsAction } from './actions'
+import { MealHeadcountEditor, type MealCounts } from '@/components/meals/meal-headcount-editor'
 
 export interface CalendarDayPlan {
   templateId: string | null
   templateName: string | null
   brunch: string[]
   dinner: string[]
+  brunchCounts: PlanMealCounts | null
+  dinnerCounts: PlanMealCounts | null
 }
+
+type PlanMealCounts = MealCounts & { mealId: string }
+
+const sumCounts = (c: MealCounts | null) =>
+  c ? c.headcount_eats_all + c.headcount_vegetarian + c.headcount_vegan : 0
 
 interface MealCalendarClientProps {
   month: string
@@ -279,15 +287,15 @@ export function MealCalendarClient({ month, today, grid, planByDate, headcounts,
                       </span>
                     ) : null}
 
-                    {hasGuests && (
+                    {(hasGuests || plan) && (
                       <span className="mt-auto flex gap-2 text-[11px] tabular-nums text-muted-foreground">
                         <span className="flex items-center gap-0.5">
                           <Sun className="h-3 w-3" aria-hidden="true" />
-                          {hc.brunch.total}
+                          {plan?.brunchCounts ? sumCounts(plan.brunchCounts) : (hc?.brunch.total ?? 0)}
                         </span>
                         <span className="flex items-center gap-0.5">
                           <Moon className="h-3 w-3" aria-hidden="true" />
-                          {hc.dinner.total}
+                          {plan?.dinnerCounts ? sumCounts(plan.dinnerCounts) : (hc?.dinner.total ?? 0)}
                         </span>
                       </span>
                     )}
@@ -322,12 +330,39 @@ export function MealCalendarClient({ month, today, grid, planByDate, headcounts,
                 </Button>
               </div>
 
-              {single && singleCounts && (
+              {single && singlePlan ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs text-muted-foreground">People to cook for. Changes save automatically.</p>
+                  {singlePlan.brunchCounts && (
+                    <MealHeadcountEditor
+                      key={`${single}-brunch`}
+                      mealId={singlePlan.brunchCounts.mealId}
+                      date={single}
+                      label="Brunch"
+                      icon={Sun}
+                      initial={singlePlan.brunchCounts}
+                      fromStays={singleCounts?.brunch}
+                    />
+                  )}
+                  {singlePlan.dinnerCounts && (
+                    <MealHeadcountEditor
+                      key={`${single}-dinner`}
+                      mealId={singlePlan.dinnerCounts.mealId}
+                      date={single}
+                      label="Dinner"
+                      icon={Moon}
+                      initial={singlePlan.dinnerCounts}
+                      fromStays={singleCounts?.dinner}
+                    />
+                  )}
+                </div>
+              ) : single && singleCounts ? (
                 <div className="flex flex-col gap-2">
                   <DietBreakdown label="Brunch" icon={Sun} count={singleCounts.brunch} />
                   <DietBreakdown label="Dinner" icon={Moon} count={singleCounts.dinner} />
+                  <p className="text-xs text-muted-foreground">Assign a plan to adjust the number of people.</p>
                 </div>
-              )}
+              ) : null}
 
               {single && singlePlan && (
                 <div className="flex flex-col gap-2 rounded-md border p-3 text-sm">

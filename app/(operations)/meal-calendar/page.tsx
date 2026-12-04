@@ -29,11 +29,24 @@ export default async function MealCalendarPage({ searchParams }: PageProps) {
       (plan.meals?.find(m => m.meal_type === meal)?.recipes || [])
         .map(r => r.recipe?.name)
         .filter((n): n is string => !!n)
+    const mealCounts = (meal: 'brunch' | 'dinner') => {
+      const m = plan.meals?.find(x => x.meal_type === meal)
+      return m
+        ? {
+            mealId: m.id,
+            headcount_eats_all: m.headcount_eats_all,
+            headcount_vegetarian: m.headcount_vegetarian,
+            headcount_vegan: m.headcount_vegan,
+          }
+        : null
+    }
     planByDate[plan.plan_date] = {
       templateId: plan.template_id,
       templateName: plan.template?.name ?? null,
       brunch: recipeNames('brunch'),
       dinner: recipeNames('dinner'),
+      brunchCounts: mealCounts('brunch'),
+      dinnerCounts: mealCounts('dinner'),
     }
   }
 
