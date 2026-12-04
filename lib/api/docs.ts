@@ -11,6 +11,7 @@ read rates, get a price quote and create reservations at Paz from another applic
 - CORS: enabled for all origins, but **call the API from the server** (Route Handler / Server Action)
   whenever an API key is involved. Never expose the key in client-side code.
 - This document is always available as markdown at \`${api}/docs\`.
+- Recipes and ingredients have their own API document at \`${api}/recipes/docs\`.
 
 ## Authentication
 
