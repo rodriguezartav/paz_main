@@ -106,10 +106,10 @@ export function DashboardClient({
           <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
           <p className="text-muted-foreground">Overview for the next 7 days</p>
         </div>
-        <Link href="/book">
+        <Link href="/reservations">
           <Button size="lg">
             <ClipboardList className="mr-2 h-5 w-5" />
-            New Booking
+            Reservations
           </Button>
         </Link>
       </div>

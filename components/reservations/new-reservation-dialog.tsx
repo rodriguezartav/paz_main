@@ -21,7 +21,8 @@ import { createRoomReservationAction } from '@/app/(operations)/reservations/act
 import { nightsBetween, splitEvenly } from '@/lib/reservations/split'
 import type { Diet, Gender } from '@/lib/types'
 import { ChipPicker } from './chip-picker'
-import { activitiesInRange, formatActivity, formatMoney, type ReservationOptions } from './types'
+import { PlanPicker, type PlanChoice } from './plan-picker'
+import { formatMoney, productQuantity, type ReservationOptions } from './types'
 
 interface NewGuestDraft {
   key: number
@@ -44,8 +45,11 @@ export function NewReservationDialog({ options }: { options: ReservationOptions 
   const [notes, setNotes] = useState('')
   const [guestIds, setGuestIds] = useState<string[]>([])
   const [newGuests, setNewGuests] = useState<NewGuestDraft[]>([])
-  const [mealPlanIds, setMealPlanIds] = useState<string[]>([])
-  const [activityIds, setActivityIds] = useState<string[]>([])
+  const [mealPlan, setMealPlan] = useState<PlanChoice | null>(null)
+  const [activityPlan, setActivityPlan] = useState<PlanChoice | null>(null)
+
+  const mealProducts = options.products.filter((p) => p.category === 'meal_plan' && p.is_active)
+  const activityProducts = options.products.filter((p) => p.category === 'activity_plan' && p.is_active)
 
   const reset = () => {
     setRoomId('')
@@ -55,8 +59,8 @@ export function NewReservationDialog({ options }: { options: ReservationOptions 
     setNotes('')
     setGuestIds([])
     setNewGuests([])
-    setMealPlanIds([])
-    setActivityIds([])
+    setMealPlan(null)
+    setActivityPlan(null)
     setError(null)
   }
 
@@ -70,13 +74,22 @@ export function NewReservationDialog({ options }: { options: ReservationOptions 
   ]
   const shares = splitEvenly(total, guestNames.length)
 
-  const inRangeActivities = activitiesInRange(options.activities, arrival, departure)
+  const planLines = [mealPlan, activityPlan].flatMap((choice) => {
+    const product = choice && options.products.find((p) => p.id === choice.product_id)
+    if (!choice || !product) return []
+    const qty = productQuantity(product.price_unit, nights)
+    const unit = Number(choice.price) || 0
+    return [{ name: product.name, qty, unit, perGuest: Math.round(unit * qty * 100) / 100, perNight: product.price_unit === 'per_night' }]
+  })
+  const plansPerGuest = planLines.reduce((sum, l) => sum + l.perGuest, 0)
 
   const handleRoomChange = (id: string) => {
     setRoomId(id)
     const room = options.rooms.find((r) => r.id === id)
-    if (room && room.default_rate > 0) setNightlyRate(String(room.default_rate))
+    if (room) setNightlyRate(String(room.nightly_rate))
   }
+
+  const toChoice = (c: PlanChoice | null) => (c ? { product_id: c.product_id, unit_price: Number(c.price) || 0 } : null)
 
   const updateNewGuest = (key: number, patch: Partial<NewGuestDraft>) =>
     setNewGuests((prev) => prev.map((g) => (g.key === key ? { ...g, ...patch } : g)))
@@ -96,8 +109,8 @@ export function NewReservationDialog({ options }: { options: ReservationOptions 
         notes,
         guest_ids: guestIds,
         new_guests: newGuests.map(({ name, email, gender, diet }) => ({ name, email, gender, diet })),
-        meal_plan_ids: mealPlanIds,
-        activity_ids: activityIds.filter((id) => inRangeActivities.some((a) => a.id === id)),
+        meal_plan: toChoice(mealPlan),
+        activity_plan: toChoice(activityPlan),
       })
       if (!result.ok) {
         setError(result.error)
@@ -127,8 +140,8 @@ export function NewReservationDialog({ options }: { options: ReservationOptions 
         <DialogHeader>
           <DialogTitle>New room reservation</DialogTitle>
           <DialogDescription>
-            Book a room, add the guests sharing it, and attach meal plans and activities. Each guest gets their own bill
-            for an equal share of the room.
+            Book a room, add the guests sharing it, and choose meal and activity plans. Each guest gets their own bills: an
+            equal share of the room plus their plans.
           </DialogDescription>
         </DialogHeader>
 
@@ -145,7 +158,10 @@ export function NewReservationDialog({ options }: { options: ReservationOptions 
                   {options.rooms.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
                       {r.name}
-                      {r.building ? ` · ${r.building}` : ''} <span className="capitalize text-muted-foreground">({r.room_type})</span>
+                      {r.building ? ` · ${r.building}` : ''}{' '}
+                      <span className="text-muted-foreground">
+                        (<span className="capitalize">{r.room_type}</span> · {formatMoney(r.nightly_rate)}/night)
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -179,7 +195,9 @@ export function NewReservationDialog({ options }: { options: ReservationOptions 
                 onChange={(e) => setNightlyRate(e.target.value)}
                 placeholder="0.00"
               />
-              <p className="text-xs text-muted-foreground">Prefilled from the resident rate for the room type. This is the price of the whole room.</p>
+              <p className="text-xs text-muted-foreground">
+                Prefilled from the room&apos;s nightly price. This is the price of the whole room, split evenly between guests.
+              </p>
             </div>
           </fieldset>
 
@@ -263,35 +281,22 @@ export function NewReservationDialog({ options }: { options: ReservationOptions 
             </Button>
           </fieldset>
 
-          <fieldset className="grid gap-4 sm:grid-cols-2">
-            <legend className="mb-3 text-sm font-medium text-foreground">Meal plans and activities</legend>
-            <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium">Meal plans</span>
-              <ChipPicker
-                label="Meal plans"
-                placeholder="Add a meal plan"
-                emptyText="No meal plans available"
-                options={options.mealPlans.map((m) => ({ id: m.id, label: m.name }))}
-                selected={mealPlanIds.map((id) => ({ id, label: options.mealPlans.find((m) => m.id === id)?.name ?? '' }))}
-                onAdd={(id) => setMealPlanIds((prev) => [...prev, id])}
-                onRemove={(id) => setMealPlanIds((prev) => prev.filter((m) => m !== id))}
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-3 text-sm font-medium text-foreground">Plans</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <PlanPicker id="res-meal" label="Meal plan" products={mealProducts} value={mealPlan} onChange={setMealPlan} />
+              <PlanPicker
+                id="res-activity"
+                label="Activity plan (guided)"
+                products={activityProducts}
+                value={activityPlan}
+                onChange={setActivityPlan}
               />
             </div>
-            <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium">Activities</span>
-              <ChipPicker
-                label="Activities"
-                placeholder="Add an activity"
-                emptyText={arrival && departure ? 'No activities during this stay' : 'Pick dates first'}
-                options={inRangeActivities.map((a) => ({ id: a.id, label: formatActivity(a) }))}
-                selected={activityIds.flatMap((id) => {
-                  const a = inRangeActivities.find((x) => x.id === id)
-                  return a ? [{ id, label: formatActivity(a) }] : []
-                })}
-                onAdd={(id) => setActivityIds((prev) => [...prev, id])}
-                onRemove={(id) => setActivityIds((prev) => prev.filter((a) => a !== id))}
-              />
-            </div>
+            <p className="text-xs text-muted-foreground">
+              Plans are added for every guest in the room and billed to each guest separately. You can change them per guest
+              after the reservation is created.
+            </p>
           </fieldset>
 
           <div className="flex flex-col gap-2">
@@ -299,19 +304,28 @@ export function NewReservationDialog({ options }: { options: ReservationOptions 
             <Textarea id="res-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
 
-          <section aria-label="Bill split preview" className="rounded-md bg-muted p-4">
-            <div className="flex items-baseline justify-between gap-4">
-              <span className="text-sm text-muted-foreground">
-                {nights} night{nights === 1 ? '' : 's'} × {formatMoney(rate)}
+          <section aria-label="Bill preview" className="rounded-md bg-muted p-4">
+            <div className="flex items-baseline justify-between gap-4 text-sm">
+              <span className="text-muted-foreground">
+                Room: {nights} night{nights === 1 ? '' : 's'} × {formatMoney(rate)}
               </span>
-              <span className="font-medium text-foreground">{formatMoney(total)}</span>
+              <span className="tabular-nums text-foreground">{formatMoney(total)}</span>
             </div>
+            {planLines.map((l) => (
+              <div key={l.name} className="mt-1 flex items-baseline justify-between gap-4 text-sm">
+                <span className="text-muted-foreground">
+                  {l.name}: {l.perNight ? `${l.qty} × ` : ''}
+                  {formatMoney(l.unit)} per guest
+                </span>
+                <span className="tabular-nums text-foreground">{formatMoney(l.perGuest)} each</span>
+              </div>
+            ))}
             {guestNames.length > 0 ? (
               <ul className="mt-3 flex flex-col gap-1 border-t border-border pt-3 text-sm">
                 {guestNames.map((name, i) => (
                   <li key={`${name}-${i}`} className="flex justify-between gap-4">
                     <span className="truncate">{name}</span>
-                    <span className="tabular-nums">{formatMoney(shares[i] ?? 0)}</span>
+                    <span className="font-medium tabular-nums">{formatMoney((shares[i] ?? 0) + plansPerGuest)}</span>
                   </li>
                 ))}
               </ul>

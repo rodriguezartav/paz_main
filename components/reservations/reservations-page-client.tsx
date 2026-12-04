@@ -24,7 +24,7 @@ export function ReservationsPageClient({ reservations, options }: ReservationsPa
         <div>
           <h1 className="text-2xl font-semibold text-foreground">Room reservations</h1>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Rooms booked for guests, with their meal plans, activities, and split room bills.
+            Rooms booked for guests, with their meal and activity plans and per-guest bills.
           </p>
         </div>
         <NewReservationDialog options={options} />
@@ -46,8 +46,7 @@ export function ReservationsPageClient({ reservations, options }: ReservationsPa
                 <TableHead>Room</TableHead>
                 <TableHead>Dates</TableHead>
                 <TableHead>Guests</TableHead>
-                <TableHead className="hidden md:table-cell">Meal plans</TableHead>
-                <TableHead className="hidden md:table-cell">Activities</TableHead>
+                <TableHead className="hidden md:table-cell">Plans</TableHead>
                 <TableHead className="text-right">Total</TableHead>
               </TableRow>
             </TableHeader>
@@ -84,12 +83,11 @@ export function ReservationsPageClient({ reservations, options }: ReservationsPa
                   <TableCell className="max-w-56">
                     <span className="block truncate">{r.guests.map((g) => g.name).join(', ') || 'None'}</span>
                   </TableCell>
-                  <TableCell className="hidden max-w-48 md:table-cell">
+                  <TableCell className="hidden max-w-56 md:table-cell">
                     <span className="block truncate text-muted-foreground">
-                      {r.meal_plans.map((m) => m.name).join(', ') || 'None'}
+                      {[...new Set(r.items.map((i) => i.name))].join(', ') || 'None'}
                     </span>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell text-muted-foreground">{r.activities.length}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     <span className="block">{formatMoney(r.total_cost)}</span>
                     {r.guests.length > 1 && (

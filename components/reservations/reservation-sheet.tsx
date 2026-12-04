@@ -19,18 +19,17 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import {
-  addActivityToReservationAction,
   addGuestToReservationAction,
-  addMealPlanToReservationAction,
+  addReservationItemAction,
   deleteRoomReservationAction,
-  removeActivityFromReservationAction,
   removeGuestFromReservationAction,
-  removeMealPlanFromReservationAction,
+  removeReservationItemAction,
 } from '@/app/(operations)/reservations/actions'
 import { nightsBetween } from '@/lib/reservations/split'
 import type { RoomReservation } from '@/lib/types'
+import { AddPlanForm } from './add-plan-form'
 import { ChipPicker } from './chip-picker'
-import { activitiesInRange, formatActivity, formatMoney, formatShortDate, type ReservationOptions } from './types'
+import { CATEGORY_LABEL, formatMoney, formatShortDate, type ReservationOptions } from './types'
 
 interface ReservationSheetProps {
   reservation: RoomReservation | null
@@ -79,7 +78,9 @@ export function ReservationSheet({ reservation, options, onOpenChange }: Reserva
                 ) : (
                   <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
                     {r.guests.map((g) => {
-                      const bill = r.bills.find((b) => b.guest_id === g.id)
+                      const guestBills = r.bills.filter((b) => b.guest_id === g.id)
+                      const billTotal = guestBills.reduce((sum, b) => sum + b.total, 0)
+                      const billDue = guestBills.reduce((sum, b) => sum + b.amount_due, 0)
                       return (
                         <li key={g.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
                           <div className="min-w-0">
@@ -89,15 +90,16 @@ export function ReservationSheet({ reservation, options, onOpenChange }: Reserva
                             <span className="block truncate text-xs text-muted-foreground">{g.email}</span>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
-                            {bill ? (
+                            {guestBills.length > 0 ? (
                               <div className="text-right">
-                                <span className="block text-sm tabular-nums">{formatMoney(bill.total)}</span>
-                                <span className="block text-xs capitalize text-muted-foreground">
-                                  {bill.status.replace('_', ' ')}
+                                <span className="block text-sm tabular-nums">{formatMoney(billTotal)}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {billDue > 0 ? `${formatMoney(billDue)} due` : 'Paid'} · {guestBills.length} bill
+                                  {guestBills.length === 1 ? '' : 's'}
                                 </span>
                               </div>
                             ) : (
-                              <span className="text-xs text-muted-foreground">No room bill</span>
+                              <span className="text-xs text-muted-foreground">No bills</span>
                             )}
                             <Button
                               variant="ghost"
@@ -128,42 +130,56 @@ export function ReservationSheet({ reservation, options, onOpenChange }: Reserva
                 />
                 <p className="text-xs text-muted-foreground">
                   The room cost is split when the reservation is created. Guests added later don&apos;t get a room bill
-                  automatically, and existing bills aren&apos;t changed.
+                  automatically, and existing bills aren&apos;t changed. Removing a guest removes their plans and unpaid
+                  plan bills.
                 </p>
               </section>
 
-              <section aria-labelledby="sheet-meals" className="flex flex-col gap-3">
-                <h3 id="sheet-meals" className="text-sm font-medium text-foreground">
-                  Meal plans
+              <section aria-labelledby="sheet-plans" className="flex flex-col gap-3">
+                <h3 id="sheet-plans" className="text-sm font-medium text-foreground">
+                  Meal and activity plans
                 </h3>
-                <ChipPicker
-                  label="Meal plans"
-                  placeholder="Add a meal plan"
-                  emptyText="No more meal plans"
-                  options={options.mealPlans.map((m) => ({ id: m.id, label: m.name }))}
-                  selected={r.meal_plans.map((m) => ({ id: m.id, label: m.name }))}
-                  onAdd={(id) => run(() => addMealPlanToReservationAction(r.id, id))}
-                  onRemove={(id) => run(() => removeMealPlanFromReservationAction(r.id, id))}
+                {r.items.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No plans added yet.</p>
+                ) : (
+                  <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+                    {r.items.map((item) => {
+                      const guest = r.guests.find((g) => g.id === item.guest_id)
+                      return (
+                        <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                          <div className="min-w-0">
+                            <span className="block truncate text-sm font-medium">
+                              {item.name}
+                              <span className="ml-2 text-xs font-normal text-muted-foreground">{CATEGORY_LABEL[item.category]}</span>
+                            </span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {guest?.name ?? 'Guest'} · {item.quantity > 1 ? `${item.quantity} × ` : ''}
+                              {formatMoney(item.unit_price)}
+                            </span>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <span className="text-sm tabular-nums">{formatMoney(item.total)}</span>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={isPending}
+                              onClick={() => run(() => removeReservationItemAction(item.id))}
+                              aria-label={`Remove ${item.name} for ${guest?.name ?? 'guest'}`}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+                <AddPlanForm
+                  key={`${r.id}-${r.guests.length}`}
+                  reservation={r}
+                  products={options.products}
                   disabled={isPending}
-                />
-              </section>
-
-              <section aria-labelledby="sheet-activities" className="flex flex-col gap-3">
-                <h3 id="sheet-activities" className="text-sm font-medium text-foreground">
-                  Activities
-                </h3>
-                <ChipPicker
-                  label="Activities"
-                  placeholder="Add an activity"
-                  emptyText="No other activities during this stay"
-                  options={activitiesInRange(options.activities, r.arrival_date, r.departure_date).map((a) => ({
-                    id: a.id,
-                    label: formatActivity(a),
-                  }))}
-                  selected={r.activities.map((a) => ({ id: a.id, label: formatActivity(a) }))}
-                  onAdd={(id) => run(() => addActivityToReservationAction(r.id, id))}
-                  onRemove={(id) => run(() => removeActivityFromReservationAction(r.id, id))}
-                  disabled={isPending}
+                  onSubmit={(input, done) => run(() => addReservationItemAction({ reservation_id: r.id, ...input }), done)}
                 />
               </section>
 

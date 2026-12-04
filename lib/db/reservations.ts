@@ -1,33 +1,34 @@
 import { createClient } from '@/lib/supabase/server'
-import type { RoomReservation } from '@/lib/types'
+import type { ReservationProduct, RoomReservation, RoomReservationItem } from '@/lib/types'
 
 const RESERVATION_SELECT = `
   id, room_id, arrival_date, departure_date, nightly_rate, total_cost, status, notes, created_at, updated_at,
   room:rooms(id, name, room_type, building:buildings(id, name)),
   room_reservation_guests(guest:guests(id, name, email, diet, gender, status)),
-  room_reservation_meal_plans(template:daily_menu_templates(id, name)),
-  room_reservation_activities(activity:scheduled_activities(id, title, date, start_time)),
+  room_reservation_items(id, reservation_id, guest_id, product_id, category, name, unit_price, quantity, total, bill_id, created_at),
   guest_bills(id, guest_id, total, amount_due, status)
 `
 
 type Row = Record<string, unknown> & {
   room_reservation_guests: { guest: RoomReservation['guests'][number] | null }[]
-  room_reservation_meal_plans: { template: RoomReservation['meal_plans'][number] | null }[]
-  room_reservation_activities: { activity: RoomReservation['activities'][number] | null }[]
+  room_reservation_items: (RoomReservationItem & { created_at: string })[]
   guest_bills: RoomReservation['bills']
 }
 
 function mapReservation(row: Row): RoomReservation {
-  const { room_reservation_guests, room_reservation_meal_plans, room_reservation_activities, guest_bills, ...rest } = row
+  const { room_reservation_guests, room_reservation_items, guest_bills, ...rest } = row
   return {
     ...(rest as unknown as RoomReservation),
     nightly_rate: Number(rest.nightly_rate),
     total_cost: Number(rest.total_cost),
     guests: room_reservation_guests.flatMap((g) => (g.guest ? [g.guest] : [])).sort((a, b) => a.name.localeCompare(b.name)),
-    meal_plans: room_reservation_meal_plans.flatMap((m) => (m.template ? [m.template] : [])),
-    activities: room_reservation_activities
-      .flatMap((a) => (a.activity ? [a.activity] : []))
-      .sort((a, b) => `${a.date}${a.start_time ?? ''}`.localeCompare(`${b.date}${b.start_time ?? ''}`)),
+    items: (room_reservation_items ?? [])
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map(({ created_at: _createdAt, ...i }) => ({
+        ...i,
+        unit_price: Number(i.unit_price),
+        total: Number(i.total),
+      })),
     bills: (guest_bills ?? []).map((b) => ({ ...b, total: Number(b.total), amount_due: Number(b.amount_due) })),
   }
 }
@@ -41,6 +42,18 @@ export async function getRoomReservations(): Promise<RoomReservation[]> {
 
   if (error) throw error
   return (data as unknown as Row[]).map(mapReservation)
+}
+
+export async function getReservationProducts(): Promise<ReservationProduct[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('reservation_products')
+    .select('id, category, code, name, description, default_price, price_unit, is_active, sort_order')
+    .order('category')
+    .order('sort_order')
+
+  if (error) throw error
+  return (data ?? []).map((p) => ({ ...p, default_price: Number(p.default_price) })) as ReservationProduct[]
 }
 
 export async function findOverlappingReservation(roomId: string, arrival: string, departure: string, excludeId?: string) {
