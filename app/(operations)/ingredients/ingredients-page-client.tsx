@@ -29,9 +29,7 @@ const typeOptions: { value: IngredientType; label: string }[] = [
 ]
 
 const measurementOptions: { value: Measurement; label: string }[] = [
-  { value: 'kg', label: 'kg' },
   { value: 'g', label: 'g' },
-  { value: 'l', label: 'l' },
   { value: 'ml', label: 'ml' },
   { value: 'unit', label: 'unit' },
   { value: 'tbsp', label: 'tbsp' },
@@ -68,7 +66,7 @@ export function IngredientsPageClient({ initialIngredients }: IngredientsPageCli
   const [isAdding, setIsAdding] = useState(false)
   const [newName, setNewName] = useState('')
   const [newType, setNewType] = useState<IngredientType>('vegetable')
-  const [newMeasurement, setNewMeasurement] = useState<Measurement>('kg')
+  const [newMeasurement, setNewMeasurement] = useState<Measurement>('g')
   const [newPerPerson, setNewPerPerson] = useState<string>('')
   const [newPerWeek, setNewPerWeek] = useState<string>('')
   const [newInStock, setNewInStock] = useState<string>('')
@@ -149,7 +147,7 @@ export function IngredientsPageClient({ initialIngredients }: IngredientsPageCli
     setIsAdding(false)
     setNewName('')
     setNewType('vegetable')
-    setNewMeasurement('kg')
+    setNewMeasurement('g')
     setNewPerPerson('')
     setNewPerWeek('')
     setNewInStock('')

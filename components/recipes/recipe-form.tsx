@@ -86,7 +86,7 @@ export function RecipeForm({ open, onOpenChange, recipe, ingredients, onSave, is
         tempId: String(Date.now()),
         ingredient_id: '',
         amount: 1,
-        measurement: 'kg' as Measurement
+        measurement: 'g' as Measurement
       }
     ])
   }

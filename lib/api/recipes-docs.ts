@@ -48,11 +48,11 @@ X-API-Key: <PAZ_API_KEY>
 | \`name\` | string | Ingredient name (read-only, returned for convenience) |
 | \`ingredient_type\` | string | Ingredient category (read-only) |
 | \`amount\` | number | Amount **per person (one serving)**. Up to 2 decimals, e.g. \`0.01\` |
-| \`measurement\` | \`kg\` \\| \`g\` \\| \`l\` \\| \`ml\` \\| \`unit\` \\| \`tbsp\` | Unit of \`amount\` |
+| \`measurement\` | \`g\` \\| \`ml\` \\| \`unit\` \\| \`tbsp\` | Unit of \`amount\` |
 
 Amounts are **per person**. The app multiplies them by the number of people eating to build the
 shopping list, so never write totals for a whole group. Example: 120 g of rice per person →
-\`{ "amount": 0.12, "measurement": "kg" }\` or \`{ "amount": 120, "measurement": "g" }\`.
+\`{ "amount": 120, "measurement": "g" }\`. Only \`g\`, \`ml\`, \`unit\` and \`tbsp\` are accepted — never kg or l.
 Prefer the ingredient's own \`measurement\` (from \`GET /ingredients\`) so shopping list totals add up.
 
 **Ingredient**
@@ -62,7 +62,7 @@ Prefer the ingredient's own \`measurement\` (from \`GET /ingredients\`) so shopp
 | \`id\` | uuid | |
 | \`name\` | string | Unique (case-insensitive) |
 | \`type\` | \`staple\` \\| \`protein\` \\| \`vegetable\` \\| \`fruit\` \\| \`condiment\` \\| \`dairy\` \\| \`cleaning\` \\| \`roots\` \\| \`other\` | |
-| \`measurement\` | \`kg\` \\| \`g\` \\| \`l\` \\| \`ml\` \\| \`unit\` \\| \`tbsp\` | Default unit for this ingredient |
+| \`measurement\` | \`g\` \\| \`ml\` \\| \`unit\` \\| \`tbsp\` | Default unit for this ingredient |
 | \`add_to_shopping_list_per_person\` | number \\| null | Extra amount added per person per week, regardless of recipes |
 | \`add_to_shopping_list_per_week\` | number \\| null | Fixed amount added every week |
 
@@ -112,8 +112,8 @@ curl "${api}/recipes?meal_type=dinner&type=main&vegan=true" \\
       "suitable_for_vegan": true,
       "is_breakfast": false,
       "ingredients": [
-        { "ingredient_id": "a1...", "name": "Garbanzos", "ingredient_type": "staple", "amount": 0.08, "measurement": "kg" },
-        { "ingredient_id": "a2...", "name": "Leche de coco", "ingredient_type": "staple", "amount": 0.05, "measurement": "l" }
+        { "ingredient_id": "a1...", "name": "Garbanzos", "ingredient_type": "staple", "amount": 80, "measurement": "g" },
+        { "ingredient_id": "a2...", "name": "Leche de coco", "ingredient_type": "staple", "amount": 50, "measurement": "ml" }
       ],
       "created_at": "2026-01-10T12:00:00Z",
       "updated_at": "2026-02-01T09:30:00Z"
@@ -153,8 +153,8 @@ curl -X POST "${api}/recipes" \\
     "suitable_for_vegetarian": true,
     "suitable_for_vegan": true,
     "ingredients": [
-      { "ingredient_name": "Arroz", "amount": 0.08 },
-      { "ingredient_name": "Zanahoria", "amount": 0.05, "measurement": "kg" },
+      { "ingredient_name": "Arroz", "amount": 80 },
+      { "ingredient_name": "Zanahoria", "amount": 50, "measurement": "g" },
       { "ingredient_name": "Aceite", "amount": 1, "measurement": "tbsp" }
     ]
   }'
@@ -189,7 +189,7 @@ Lists ingredients ordered by name (max 1000).
 {
   "count": 1,
   "ingredients": [
-    { "id": "a1...", "name": "Arroz", "type": "staple", "measurement": "kg", "add_to_shopping_list_per_person": null, "add_to_shopping_list_per_week": null }
+    { "id": "a1...", "name": "Arroz", "type": "staple", "measurement": "g", "add_to_shopping_list_per_person": null, "add_to_shopping_list_per_week": null }
   ]
 }
 \`\`\`
@@ -203,7 +203,7 @@ If one with the same name already exists you get \`409 CONFLICT\` with the exist
 | Field | Required | Notes |
 | --- | --- | --- |
 | \`name\` | yes | Spanish name, singular, capitalized (e.g. \`Tomate\`) |
-| \`measurement\` | yes | Default unit: use \`kg\` for solids bought by weight, \`l\` for liquids, \`unit\` for countable items |
+| \`measurement\` | yes | Default unit: use \`g\` for solids bought by weight, \`ml\` for liquids, \`unit\` for countable items |
 | \`type\` | no | Default \`other\` |
 | \`add_to_shopping_list_per_person\`, \`add_to_shopping_list_per_week\` | no | numbers ≥ 0 |
 
@@ -211,7 +211,7 @@ If one with the same name already exists you get \`409 CONFLICT\` with the exist
 curl -X POST "${api}/ingredients" \\
   -H "Authorization: Bearer $PAZ_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{ "name": "Garbanzos", "type": "staple", "measurement": "kg" }'
+  -d '{ "name": "Garbanzos", "type": "staple", "measurement": "g" }'
 \`\`\`
 
 ## Errors
@@ -234,7 +234,7 @@ curl -X POST "${api}/ingredients" \\
 
 - Always confirm with the user before creating ingredients or changing an existing recipe.
 - Never invent ingredient ids; use names from \`GET /ingredients\` or ids returned by the API.
-- Keep amounts realistic per person (a main protein is usually 0.1–0.2 kg; spices 0.001–0.01 kg).
+- Keep amounts realistic per person (a main protein is usually 100–200 g; spices 1–10 g).
 - Changes are visible immediately in the Paz app under **Recipes**, and flow into the shopping list.
 `
 }

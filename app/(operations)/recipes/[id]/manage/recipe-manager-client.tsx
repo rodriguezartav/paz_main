@@ -64,7 +64,6 @@ function getTypeColor(type: string): string {
 // Helper to format measurement
 function formatMeasurement(amount: number, measurement: string): string {
   const labels: Record<string, string> = {
-    kg: 'kg',
     unit: amount === 1 ? 'unit' : 'units',
     ml: 'ml',
     tbsp: 'tbsp',

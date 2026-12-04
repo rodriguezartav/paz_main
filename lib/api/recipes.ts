@@ -5,7 +5,7 @@ import type { Ingredient, Measurement, Recipe } from '@/lib/types'
 
 export const MEAL_TYPE_VALUES = ['breakfast', 'brunch', 'dinner'] as const
 export const RECIPE_TYPE_VALUES = ['main', 'side', 'salad', 'sauce', 'soup', 'dessert'] as const
-export const MEASUREMENT_VALUES = ['kg', 'g', 'l', 'ml', 'unit', 'tbsp'] as const
+export const MEASUREMENT_VALUES = ['g', 'ml', 'unit', 'tbsp'] as const
 export const INGREDIENT_TYPE_VALUES = [
   'staple',
   'protein',

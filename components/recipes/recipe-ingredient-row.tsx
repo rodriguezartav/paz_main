@@ -18,9 +18,7 @@ interface RecipeIngredientRowProps {
 }
 
 const measurements: { value: Measurement; label: string }[] = [
-  { value: 'kg', label: 'kg' },
   { value: 'g', label: 'g' },
-  { value: 'l', label: 'l' },
   { value: 'ml', label: 'ml' },
   { value: 'unit', label: 'unit' },
   { value: 'tbsp', label: 'tbsp' }
