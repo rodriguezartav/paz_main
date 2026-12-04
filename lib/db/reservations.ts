@@ -44,6 +44,29 @@ export async function getRoomReservations(): Promise<RoomReservation[]> {
   return (data as unknown as Row[]).map(mapReservation)
 }
 
+export async function listRoomReservations(filters: { from?: string; to?: string; status?: string }) {
+  const supabase = await createClient()
+  let query = supabase
+    .from('room_reservations')
+    .select(RESERVATION_SELECT)
+    .order('arrival_date', { ascending: true })
+    .limit(500)
+  if (filters.from) query = query.gte('departure_date', filters.from)
+  if (filters.to) query = query.lte('arrival_date', filters.to)
+  if (filters.status) query = query.eq('status', filters.status)
+
+  const { data, error } = await query
+  if (error) throw error
+  return (data as unknown as Row[]).map(mapReservation)
+}
+
+export async function getRoomReservationById(id: string): Promise<RoomReservation | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('room_reservations').select(RESERVATION_SELECT).eq('id', id).maybeSingle()
+  if (error) throw error
+  return data ? mapReservation(data as unknown as Row) : null
+}
+
 export async function getReservationProducts(): Promise<ReservationProduct[]> {
   const supabase = await createClient()
   const { data, error } = await supabase

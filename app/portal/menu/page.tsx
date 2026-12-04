@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import { ChefHat } from 'lucide-react'
 import { getDailyMealPlansInRange } from '@/lib/db/daily-meals'
 import { addDays, eachDateInRange, parseDate, todayInCostaRica } from '@/lib/meal-dates'
@@ -19,7 +20,7 @@ function nowInCostaRicaHHMM(): string {
 export default async function PortalMenuPage() {
   const today = todayInCostaRica()
   const end = addDays(today, 6)
-  const plans = await getDailyMealPlansInRange(today, end)
+  const plans = await getDailyMealPlansInRange(today, end, { withIngredients: true })
   const plansByDate = new Map(plans.map((p) => [p.plan_date, p]))
   const days = eachDateInRange(today, end)
 
@@ -33,11 +34,15 @@ export default async function PortalMenuPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-3xl text-paz-green">{"This Week's Menu"}</h1>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          Breakfast 7:00 AM · Brunch 11:30 AM · Dinner 6:00 PM
-        </p>
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="font-display text-3xl text-paz-green">{"This Week's Menu"}</h1>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Breakfast 7:00 AM · Brunch 11:30 AM · Dinner 6:00 PM
+          </p>
+          <p className="text-xs text-muted-foreground">Tap a dish to see its recipe.</p>
+        </div>
+        <Image src="/logo.png" alt="Paz Salvaje" width={64} height={61} className="h-auto w-12 shrink-0 md:hidden" />
       </header>
 
       <DayStrip days={days} today={today} planned={new Set(plansByDate.keys())} />

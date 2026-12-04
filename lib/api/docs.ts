@@ -19,6 +19,7 @@ read rates, get a price quote and create reservations at Paz from another applic
 | --- | --- |
 | \`GET /rooms\`, \`GET /rates\`, \`GET /rates/quote\` | Public, no key |
 | \`GET /reservations\`, \`GET /reservations/{id}\`, \`POST /reservations\` | API key required |
+| \`GET /plans\`, \`GET /room-reservations\`, \`GET /room-reservations/{id}\`, \`POST /room-reservations\`, \`POST /room-reservations/{id}/items\` | API key required |
 
 Send the key in a header (either form works):
 
@@ -237,6 +238,71 @@ Response \`201\`:
 Returns up to 500 reservations ordered by arrival date: \`{ "count": 1, "reservations": [ ... ] }\`.
 
 ### GET /reservations/{id} (API key)
+
+Returns \`{ "reservation": { ... } }\` or \`404\`.
+
+## Room reservations
+
+A **room reservation** books a whole room for one or more guests, the same way staff do it in the
+Reservations screen. The room cost is split evenly into one bill per guest, and optional meal and
+activity plans are billed to each guest. Unlike the single-guest booking above, **prices can be
+overridden** by the caller.
+
+### GET /plans (API key)
+
+Lists the active meal and activity plans with their default prices:
+\`{ "count": 2, "plans": [{ "id": "...", "category": "meal_plan", "code": "full_board", "name": "...", "default_price": 25, "price_unit": "per_night" }] }\`.
+\`per_night\` plans are charged \`unit_price * nights\`; \`per_stay\` plans once.
+
+### POST /room-reservations (API key)
+
+Also accepted at \`POST /reservations\` when the body contains \`guest_ids\` or \`new_guests\`.
+
+| Field | Required | Type |
+| --- | --- | --- |
+| \`room_id\` | yes | uuid (room must be bookable and free for the dates) |
+| \`arrival_date\`, \`departure_date\` | yes | \`YYYY-MM-DD\`, departure after arrival |
+| \`nightly_rate\` | no | number. **Overrides the room price.** Defaults to the room's \`nightly_rate\` |
+| \`guest_ids\` | one of them | uuid[] of existing guests |
+| \`new_guests\` | one of them | \`{ name, email, gender, diet?, whatsapp?, nationality? }[]\` |
+| \`meal_plan\` | no | \`{ product_id or code, unit_price? }\`. **\`unit_price\` overrides the plan price** |
+| \`activity_plan\` | no | same shape as \`meal_plan\` |
+| \`notes\` | no | string |
+
+\`\`\`bash
+curl -X POST "${api}/room-reservations" \\
+  -H "Authorization: Bearer $PAZ_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "room_id": "6f1c...",
+    "arrival_date": "2026-12-01",
+    "departure_date": "2026-12-08",
+    "nightly_rate": 90,
+    "new_guests": [
+      { "name": "Ana Rojas", "email": "ana@example.com", "gender": "female", "diet": "vegetarian" },
+      { "name": "Luis Mora", "email": "luis@example.com", "gender": "male" }
+    ],
+    "meal_plan": { "code": "full_board", "unit_price": 20 },
+    "activity_plan": { "code": "surf" }
+  }'
+\`\`\`
+
+Response \`201\`: \`{ "reservation": { "id", "room", "arrival_date", "departure_date", "nightly_rate", "total_cost", "status", "guests": [...], "items": [...], "bills": [...] } }\`.
+Errors: \`404\` room, plan or guest not found; \`409 CONFLICT\` room not bookable or already booked for those dates.
+If anything fails mid-way, nothing is saved.
+
+### POST /room-reservations/{id}/items (API key)
+
+Adds a plan to an existing reservation: \`{ "product_id" or "code", "unit_price"?, "guest_ids"? }\`.
+\`unit_price\` overrides the plan price; \`guest_ids\` defaults to every guest in the reservation.
+Returns the updated reservation.
+
+### GET /room-reservations (API key)
+
+Filters: \`from\`, \`to\` (same meaning as above), \`status\` (\`confirmed\` | \`cancelled\`).
+Returns up to 500 room reservations with guests, plan items and bills.
+
+### GET /room-reservations/{id} (API key)
 
 Returns \`{ "reservation": { ... } }\` or \`404\`.
 

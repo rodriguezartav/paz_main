@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { apiError, apiJson, apiOptions, isValidDate, requireApiKey } from '@/lib/api/v1'
 import { createClient } from '@/lib/supabase/server'
+import { handleCreateRoomReservation, isRoomReservationPayload } from '@/lib/api/room-reservations'
 import { RESERVATION_FIELDS, createReservation, createReservationSchema } from '@/lib/reservations/create-reservation'
 
 export const dynamic = 'force-dynamic'
@@ -57,6 +58,8 @@ export async function POST(request: NextRequest) {
   } catch {
     return apiError('INVALID_INPUT', 'Request body must be valid JSON.', 400)
   }
+
+  if (isRoomReservationPayload(json)) return handleCreateRoomReservation(json)
 
   const parsed = createReservationSchema.safeParse(json)
   if (!parsed.success) {

@@ -1,44 +1,7 @@
-import { Leaf } from 'lucide-react'
-import type { DailyMealPlanMeal, MealType, ServingTarget, WeeklyMealPlanRecipe } from '@/lib/types'
+import type { DailyMealPlanMeal, MealType } from '@/lib/types'
 import { MEAL_LABELS, formatMealTime } from '@/lib/meal-times'
 import { HeadcountSplit } from './headcount-split'
-
-const TARGET_LABELS: Partial<Record<ServingTarget, string>> = {
-  eats_all: 'Normal only',
-  vegetarian: 'Vegetarian',
-  vegan: 'Vegan',
-  vegetarian_and_vegan: 'Veg + vegan',
-  custom: 'Custom',
-}
-
-function DishRow({ dish }: { dish: WeeklyMealPlanRecipe }) {
-  const name = dish.recipe?.name || 'Unnamed dish'
-  const english = dish.recipe?.english_name
-  const target = TARGET_LABELS[dish.serving_target]
-  const isVegTarget = ['vegetarian', 'vegan', 'vegetarian_and_vegan'].includes(dish.serving_target)
-
-  return (
-    <li className="flex items-start justify-between gap-3 py-3">
-      <div className="flex min-w-0 flex-col">
-        <span className="text-base font-medium leading-snug text-foreground text-pretty">{name}</span>
-        {english && english !== name && (
-          <span className="text-sm leading-snug text-muted-foreground text-pretty">{english}</span>
-        )}
-        {dish.notes && <span className="mt-1 text-sm italic text-paz-clay">{dish.notes}</span>}
-      </div>
-      {target && (
-        <span
-          className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-            isVegTarget ? 'bg-paz-sage text-paz-green-hover' : 'bg-muted text-foreground'
-          }`}
-        >
-          {isVegTarget && <Leaf className="h-3 w-3" aria-hidden="true" />}
-          {target}
-        </span>
-      )}
-    </li>
-  )
-}
+import { DishRow } from './dish-row'
 
 export function MealCard({
   mealType,
