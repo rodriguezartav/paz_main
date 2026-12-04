@@ -1,16 +1,16 @@
-import { getResidentBills, getResidents } from '@/lib/db/queries'
+import { getGuestBills, getGuests } from '@/lib/db/queries'
 import { BillsPageClient } from './bills-page-client'
 
 export const metadata = {
   title: 'Bills - Paz Operations',
-  description: 'Manage resident bills',
+  description: 'Manage guest bills',
 }
 
 export default async function BillsPage() {
-  const [bills, residents] = await Promise.all([
-    getResidentBills(),
-    getResidents()
+  const [bills, guests] = await Promise.all([
+    getGuestBills(),
+    getGuests()
   ])
   
-  return <BillsPageClient initialBills={bills} residents={residents} />
+  return <BillsPageClient initialBills={bills} guests={guests} />
 }

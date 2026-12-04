@@ -1,12 +1,12 @@
-// Resident Types
+// Guest Types
 export type Gender = 'female' | 'male'
 export type Diet = 'eats_all' | 'vegetarian' | 'vegan'
-export type ResidentStatus = 'upcoming' | 'checked_in' | 'staying' | 'checking_out_today' | 'checked_out' | 'cancelled'
-export type ResidentType = 'volunteer' | 'resident' | 'retreat'
+export type GuestStatus = 'upcoming' | 'checked_in' | 'staying' | 'checking_out_today' | 'checked_out' | 'cancelled'
+export type GuestType = 'volunteer' | 'resident' | 'retreat'
 export type PaymentStatus = 'unpaid' | 'deposit_paid' | 'partially_paid' | 'paid' | 'refunded'
 export type PaymentMethod = 'cash' | 'sinpe' | 'bank_transfer' | 'paypal' | 'stripe' | 'other'
 
-export interface Resident {
+export interface Guest {
   id: string
   name: string
   email: string
@@ -18,10 +18,12 @@ export interface Resident {
   diet: Diet
   arrival_date: string
   departure_date: string
+  check_in_time: string | null
+  check_out_time: string | null
   room: string | null
   bed: string | null
-  status: ResidentStatus
-  resident_type: ResidentType
+  status: GuestStatus
+  guest_type: GuestType
   check_in_completed: boolean
   release_accepted: boolean
   health_insurance_confirmed: boolean
@@ -29,11 +31,9 @@ export interface Resident {
   orientation_completed: boolean
   notes: string | null
   nightly_rate: number | null
-  resident_since: string | null
-  application_id: string | null
+  guest_since: string | null
   created_at: string
   updated_at: string
-  application?: Application
   current_bed?: {
     id: string
     bed: {
@@ -53,7 +53,7 @@ export interface Resident {
 
 export interface Payment {
   id: string
-  resident_id: string
+  guest_id: string
   total_amount: number
   price_per_night: number
   deposit_amount: number
@@ -71,7 +71,7 @@ export interface Payment {
 
 // Ingredient Types
 export type IngredientType = 'staple' | 'protein' | 'vegetable' | 'fruit' | 'condiment' | 'dairy' | 'cleaning' | 'roots' | 'other'
-export type Measurement = 'kg' | 'g' | 'l' | 'ml' | 'unit' | 'tbsp'
+export type Measurement = 'g' | 'ml' | 'unit' | 'tbsp'
 
 export interface Ingredient {
   id: string
@@ -86,7 +86,9 @@ export interface Ingredient {
 }
 
 // Recipe Types
-export type MealType = 'brunch' | 'dinner'
+export type MealType = 'breakfast' | 'brunch' | 'dinner'
+
+export const MEAL_TYPES: MealType[] = ['breakfast', 'brunch', 'dinner']
 export type RecipeType = 'salad' | 'sauce' | 'soup' | 'main' | 'side' | 'dessert'
 
 export interface RecipeIngredient {
@@ -115,9 +117,9 @@ export interface Recipe {
   recipe_ingredients?: RecipeIngredient[]
 }
 
-// Helper type for resident with payment
-export interface ResidentWithPayment {
-  resident: Resident
+// Helper type for guest with payment
+export interface GuestWithPayment {
+  guest: Guest
   payment: Payment | null
 }
 
@@ -154,74 +156,19 @@ export interface Bed {
   created_at: string
   updated_at: string
   room?: Room
-  current_assignment?: ResidentBed | null
+  current_assignment?: GuestBed | null
 }
 
-export interface ResidentBed {
+export interface GuestBed {
   id: string
-  resident_id: string
+  guest_id: string
   bed_id: string
   assigned_at: string
   released_at: string | null
   is_active: boolean
   created_at: string
-  resident?: Resident
+  guest?: Guest
   bed?: Bed
-}
-
-// Application Types
-export type QuestionType = 'short_text' | 'long_text' | 'single_choice' | 'multiple_choice' | 'date' | 'number' | 'email' | 'phone' | 'checkbox' | 'agreement'
-export type ApplicationStatus = 'pending' | 'reviewing' | 'accepted' | 'rejected' | 'waitlist' | 'needs_more_info'
-
-export interface ApplicationQuestion {
-  id: string
-  section_key: string
-  section_title: string
-  section_intro: string | null
-  question_text: string
-  question_description: string | null
-  question_type: QuestionType
-  options: string[]
-  required: boolean
-  order_index: number
-  active: boolean
-  created_at: string
-  updated_at: string
-}
-
-export interface Application {
-  id: string
-  applicant_name: string | null
-  applicant_email: string | null
-  applicant_phone: string | null
-  status: ApplicationStatus
-  submitted_at: string | null
-  reviewed_at: string | null
-  reviewer_notes: string | null
-  internal_score: number | null
-  created_at: string
-  updated_at: string
-  answers?: ApplicationAnswer[]
-}
-
-export interface ApplicationAnswer {
-  id: string
-  application_id: string
-  question_id: string
-  answer_value: string | string[] | number | boolean
-  question_text_snapshot: string
-  section_title_snapshot: string
-  question_type_snapshot: string
-  created_at: string
-  updated_at: string
-  question?: ApplicationQuestion
-}
-
-export interface ApplicationSection {
-  key: string
-  title: string
-  intro: string | null
-  questions: ApplicationQuestion[]
 }
 
 // Meal Planner Types
@@ -279,7 +226,7 @@ export interface WeeklyMealPlan {
 
 export interface WeeklyMealPlanMeal {
   id: string
-  weekly_meal_plan_id: string
+  weekly_meal_plan_id?: string
   day_of_week: DayOfWeek
   meal_type: MealType
   meal_date: string | null
@@ -313,6 +260,62 @@ export interface DietHeadcount {
   total: number
 }
 
+// Daily meal planning (replaces weekly plans)
+export interface DailyMenuTemplate {
+  id: string
+  name: string
+  description: string | null
+  active: boolean
+  created_at: string
+  updated_at: string
+  meals?: DailyMenuTemplateMeal[]
+}
+
+export interface DailyMenuTemplateMeal {
+  id: string
+  daily_menu_template_id: string
+  meal_type: MealType
+  prep_day_offset: number
+  order_index: number
+  notes: string | null
+  created_at: string
+  updated_at: string
+  recipes?: WeeklyMenuTemplateMealRecipe[]
+}
+
+export interface DailyMealPlan {
+  id: string
+  plan_date: string
+  template_id: string | null
+  notes: string | null
+  created_at: string
+  updated_at: string
+  template?: Pick<DailyMenuTemplate, 'id' | 'name'> | null
+  meals?: DailyMealPlanMeal[]
+}
+
+export interface DailyMealPlanMeal {
+  id: string
+  daily_meal_plan_id: string
+  meal_date: string
+  meal_type: MealType
+  headcount_eats_all: number
+  headcount_vegetarian: number
+  headcount_vegan: number
+  prep_day_offset: number
+  notes: string | null
+  created_at: string
+  updated_at: string
+  recipes?: WeeklyMealPlanRecipe[]
+}
+
+export interface DayMealHeadcounts {
+  breakfast: DietHeadcount
+  brunch: DietHeadcount
+  dinner: DietHeadcount
+  guests: number
+}
+
 // Rate Rule Types
 export type RateApplicationType = 'resident' | 'volunteer' | 'retreat'
 export type RateRoomType = 'quad' | 'double' | 'private' | 'any'
@@ -330,12 +333,12 @@ export interface RateRule {
   updated_at: string
 }
 
-// Resident Bill Types
+// Guest Bill Types
 export type BillStatus = 'unpaid' | 'partially_paid' | 'paid'
 
-export interface ResidentBill {
+export interface GuestBill {
   id: string
-  resident_id: string
+  guest_id: string
   description: string
   amount: number
   tax: number
@@ -347,7 +350,7 @@ export interface ResidentBill {
   due_date: string | null
   created_at: string
   updated_at: string
-  resident?: Resident
+  guest?: Guest
 }
 
 // Scheduled Activity Types
@@ -420,7 +423,7 @@ export interface ShoppingListCalculatedItem {
 export interface ShoppingListResult {
   items: ShoppingListCalculatedItem[]
   date_range: { start: string; end: string }
-  weekly_meal_plan_id: string
+  weekly_meal_plan_id?: string
   generated_at: string
 }
 
@@ -437,10 +440,10 @@ export interface Guideline {
   updated_at: string
 }
 
-// Resident Price Modifier Types
+// Guest Price Modifier Types
 export type AdjustmentType = 'percentage' | 'fixed_amount'
 
-export interface ResidentPriceModifier {
+export interface GuestPriceModifier {
   id: string
   name: string
   min_nights: number

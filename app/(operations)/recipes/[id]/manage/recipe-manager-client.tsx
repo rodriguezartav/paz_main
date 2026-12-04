@@ -10,6 +10,36 @@ import { Badge } from '@/components/ui/badge'
 import type { Recipe, Ingredient, RecipeIngredient, Measurement } from '@/lib/types'
 import { ArrowLeft, Search, Plus, Minus, X, ChefHat, Check, Trash2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { updateRecipeIngredientsAction } from './actions'
+import { RecipeTypeToggle } from '@/components/recipes/recipe-type-toggle'
+import { DeleteRecipeButton } from '@/components/recipes/delete-recipe-button'
+
+const roundAmount = (value: number) => Math.round(value * 100) / 100
+
+function AmountInput({ value, onCommit }: { value: number; onCommit: (value: number) => void }) {
+  const [draft, setDraft] = useState(String(value))
+  const [lastValue, setLastValue] = useState(value)
+  if (value !== lastValue) {
+    setLastValue(value)
+    setDraft(String(value))
+  }
+  return (
+    <Input
+      type="number"
+      inputMode="decimal"
+      aria-label="Amount"
+      value={draft}
+      onChange={(e) => {
+        setDraft(e.target.value)
+        const parsed = parseFloat(e.target.value)
+        if (Number.isFinite(parsed) && parsed > 0) onCommit(roundAmount(parsed))
+      }}
+      onBlur={() => setDraft(String(value))}
+      className="w-20 h-8 text-center px-1"
+      step="0.01"
+      min="0.01"
+    />
+  )
+}
 
 interface RecipeManagerClientProps {
   recipe: Recipe
@@ -35,7 +65,6 @@ function getTypeColor(type: string): string {
 // Helper to format measurement
 function formatMeasurement(amount: number, measurement: string): string {
   const labels: Record<string, string> = {
-    kg: 'kg',
     unit: amount === 1 ? 'unit' : 'units',
     ml: 'ml',
     tbsp: 'tbsp',
@@ -121,7 +150,7 @@ export function RecipeManagerClient({ recipe, allIngredients, allRecipes }: Reci
   const updateAmount = (ingredientId: string, delta: number) => {
     setSelectedIngredients(prev => prev.map(si => {
       if (si.ingredient_id !== ingredientId) return si
-      const newAmount = Math.max(0.01, si.amount + delta)
+      const newAmount = Math.max(0.01, roundAmount(si.amount + delta))
       return { ...si, amount: newAmount }
     }))
     setHasChanges(true)
@@ -174,8 +203,10 @@ export function RecipeManagerClient({ recipe, allIngredients, allRecipes }: Reci
                 <p className="text-xs text-muted-foreground">Recipe Manager</p>
               </div>
             </div>
+            <RecipeTypeToggle key={recipe.id} recipeId={recipe.id} type={recipe.type} className="ml-2" />
           </div>
           <div className="flex items-center gap-2">
+            <DeleteRecipeButton recipeId={recipe.id} recipeName={recipe.name} redirectTo="/recipes" />
             <Button 
               onClick={handleSave} 
               disabled={!hasChanges || isPending}
@@ -266,13 +297,9 @@ export function RecipeManagerClient({ recipe, allIngredients, allRecipes }: Reci
                           >
                             <Minus className="h-3 w-3" />
                           </Button>
-                          <Input
-                            type="number"
+                          <AmountInput
                             value={si.amount}
-                            onChange={(e) => setAmount(si.ingredient_id, parseFloat(e.target.value) || 0.5)}
-                            className="w-16 h-8 text-center px-1"
-                            step="0.05"
-                            min="0.01"
+                            onCommit={(amount) => setAmount(si.ingredient_id, amount)}
                           />
                           <span className="text-sm text-muted-foreground w-10">
                             {si.measurement}

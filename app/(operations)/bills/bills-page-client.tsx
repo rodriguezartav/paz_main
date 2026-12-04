@@ -26,14 +26,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import type { ResidentBill, Resident, BillStatus } from '@/lib/types'
+import type { GuestBill, Guest, BillStatus } from '@/lib/types'
 import { createBillAction, updateBillAction, deleteBillAction } from './actions'
 import { Plus, Pencil, Trash2, DollarSign, User, Calendar, FileText, Search, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 
 interface BillsPageClientProps {
-  initialBills: ResidentBill[]
-  residents: Resident[]
+  initialBills: GuestBill[]
+  guests: Guest[]
 }
 
 function formatDate(dateString: string | null): string {
@@ -56,7 +56,7 @@ function BillStatusBadge({ status }: { status: BillStatus }) {
   return <Badge variant="outline" className={className}>{label}</Badge>
 }
 
-export function BillsPageClient({ initialBills, residents }: BillsPageClientProps) {
+export function BillsPageClient({ initialBills, guests }: BillsPageClientProps) {
   const [isPending, startTransition] = useTransition()
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<BillStatus | 'all'>('all')
@@ -65,10 +65,10 @@ export function BillsPageClient({ initialBills, residents }: BillsPageClientProp
   const [showCreateDialog, setShowCreateDialog] = useState(false)
   const [showEditDialog, setShowEditDialog] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
-  const [selectedBill, setSelectedBill] = useState<ResidentBill | null>(null)
+  const [selectedBill, setSelectedBill] = useState<GuestBill | null>(null)
   
   // Form states
-  const [formResidentId, setFormResidentId] = useState('')
+  const [formGuestId, setFormGuestId] = useState('')
   const [formDescription, setFormDescription] = useState('')
   const [formAmount, setFormAmount] = useState('')
   const [formTax, setFormTax] = useState('')
@@ -100,7 +100,7 @@ export function BillsPageClient({ initialBills, residents }: BillsPageClientProp
     return initialBills.filter(bill => {
       const matchesSearch = searchQuery === '' || 
         bill.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (bill.resident as unknown as { name: string })?.name?.toLowerCase().includes(searchQuery.toLowerCase())
+        (bill.guest as unknown as { name: string })?.name?.toLowerCase().includes(searchQuery.toLowerCase())
       const matchesStatus = statusFilter === 'all' || bill.status === statusFilter
       return matchesSearch && matchesStatus
     })
@@ -116,7 +116,7 @@ export function BillsPageClient({ initialBills, residents }: BillsPageClientProp
   }, [initialBills])
 
   const resetForm = () => {
-    setFormResidentId('')
+    setFormGuestId('')
     setFormDescription('')
     setFormAmount('')
     setFormTax('')
@@ -130,9 +130,9 @@ export function BillsPageClient({ initialBills, residents }: BillsPageClientProp
     setShowCreateDialog(true)
   }
 
-  const openEditDialog = (bill: ResidentBill) => {
+  const openEditDialog = (bill: GuestBill) => {
     setSelectedBill(bill)
-    setFormResidentId(bill.resident_id)
+    setFormGuestId(bill.guest_id)
     setFormDescription(bill.description)
     setFormAmount(bill.amount.toString())
     setFormTax(bill.tax.toString())
@@ -142,16 +142,16 @@ export function BillsPageClient({ initialBills, residents }: BillsPageClientProp
     setShowEditDialog(true)
   }
 
-  const openDeleteDialog = (bill: ResidentBill) => {
+  const openDeleteDialog = (bill: GuestBill) => {
     setSelectedBill(bill)
     setShowDeleteDialog(true)
   }
 
   const handleCreate = () => {
-    if (!formResidentId || !formDescription) return
+    if (!formGuestId || !formDescription) return
     startTransition(async () => {
       await createBillAction({
-        resident_id: formResidentId,
+        guest_id: formGuestId,
         description: formDescription,
         amount: parseFloat(formAmount) || 0,
         tax: parseFloat(formTax) || 0,
@@ -201,7 +201,7 @@ export function BillsPageClient({ initialBills, residents }: BillsPageClientProp
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-foreground">Bills</h1>
-          <p className="mt-1 text-muted-foreground">Manage resident bills and payments</p>
+          <p className="mt-1 text-muted-foreground">Manage guest bills and payments</p>
         </div>
         <Button onClick={openCreateDialog}>
           <Plus className="mr-2 h-4 w-4" />
@@ -302,7 +302,7 @@ export function BillsPageClient({ initialBills, residents }: BillsPageClientProp
           ) : (
             <div className="space-y-3">
               {filteredBills.map((bill) => {
-                const resident = bill.resident as unknown as { id: string; name: string; email: string } | undefined
+                const guest = bill.guest as unknown as { id: string; name: string; email: string } | undefined
                 return (
                   <div
                     key={bill.id}
@@ -318,10 +318,10 @@ export function BillsPageClient({ initialBills, residents }: BillsPageClientProp
                           <BillStatusBadge status={bill.status} />
                         </div>
                         <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground">
-                          {resident && (
-                            <Link href={`/residents/${resident.id}`} className="flex items-center gap-1 hover:text-foreground">
+                          {guest && (
+                            <Link href={`/guests/${guest.id}`} className="flex items-center gap-1 hover:text-foreground">
                               <User className="h-3 w-3" />
-                              {resident.name}
+                              {guest.name}
                             </Link>
                           )}
                           {bill.due_date && (
@@ -362,17 +362,17 @@ export function BillsPageClient({ initialBills, residents }: BillsPageClientProp
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Create New Bill</DialogTitle>
-            <DialogDescription>Add a new bill for a resident.</DialogDescription>
+            <DialogDescription>Add a new bill for a guest.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Resident</Label>
-              <Select value={formResidentId} onValueChange={setFormResidentId}>
+              <Label>Guest</Label>
+              <Select value={formGuestId} onValueChange={setFormGuestId}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select resident" />
+                  <SelectValue placeholder="Select guest" />
                 </SelectTrigger>
                 <SelectContent>
-                  {residents.map((r) => (
+                  {guests.map((r) => (
                     <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -472,7 +472,7 @@ export function BillsPageClient({ initialBills, residents }: BillsPageClientProp
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancel</Button>
-            <Button onClick={handleCreate} disabled={!formResidentId || !formDescription || isPending}>
+            <Button onClick={handleCreate} disabled={!formGuestId || !formDescription || isPending}>
               {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Create Bill
             </Button>

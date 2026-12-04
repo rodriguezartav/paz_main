@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import type { Recipe } from '@/lib/types'
+import { RecipeTypeToggle } from './recipe-type-toggle'
 import { ChefHat, Eye, Edit, Settings2, Coffee } from 'lucide-react'
 
 interface RecipeCardProps {
@@ -52,7 +53,8 @@ export function RecipeCard({ recipe, onView, onEdit }: RecipeCardProps) {
               Breakfast
             </Badge>
           )}
-          {recipe.type && (
+          <RecipeTypeToggle key={recipe.type ?? 'none'} recipeId={recipe.id} type={recipe.type} />
+          {recipe.type && recipe.type !== 'main' && recipe.type !== 'side' && (
             <Badge variant="secondary" className="capitalize">
               {recipe.type}
             </Badge>

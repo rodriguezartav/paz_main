@@ -14,7 +14,7 @@ export async function GET() {
     return apiJson({
       pricing_rules: {
         application_type: [
-          'resident_type "volunteer" always uses volunteer rates.',
+          'guest_type "volunteer" always uses volunteer rates.',
           'Otherwise, stays under 8 nights use "retreat" rates and stays of 8+ nights use "resident" rates.',
         ],
         room_matching:

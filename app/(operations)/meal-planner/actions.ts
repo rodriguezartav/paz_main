@@ -2,70 +2,77 @@
 
 import { revalidatePath } from 'next/cache'
 import {
-  createWeeklyMenuTemplate,
-  updateWeeklyMenuTemplate,
-  deleteWeeklyMenuTemplate,
-  duplicateWeeklyMenuTemplate,
-  updateTemplateMeal,
-  addRecipeToTemplateMeal,
-  updateTemplateMealRecipe,
-  removeRecipeFromTemplateMeal,
-  reorderTemplateMealRecipes
-} from '@/lib/db/queries'
+  createDailyMenuTemplate,
+  updateDailyMenuTemplate,
+  deleteDailyMenuTemplate,
+  duplicateDailyMenuTemplate,
+  updateDailyTemplateMeal,
+  addRecipeToDailyTemplateMeal,
+  removeRecipeFromDailyTemplateMeal,
+} from '@/lib/db/daily-meals'
+import { UNTITLED_PLAN_NAME } from '@/lib/meal-plan-name'
 
-export async function createTemplateAction(name: string, description: string | null) {
+function revalidate(id?: string) {
+  revalidatePath('/meal-planner')
+  revalidatePath('/meal-calendar')
+  if (id) revalidatePath(`/meal-planner/${id}`)
+}
+
+export async function createTemplateAction() {
   try {
-    const template = await createWeeklyMenuTemplate({ name, description })
-    revalidatePath('/meal-planner')
-    return { success: true, template }
+    const template = await createDailyMenuTemplate({ name: UNTITLED_PLAN_NAME, description: null })
+    revalidate()
+    return { success: true as const, template }
   } catch (error) {
     console.error('Failed to create template:', error)
-    return { success: false, error: 'Failed to create template' }
+    return { success: false as const, error: 'Failed to create plan' }
   }
 }
 
-export async function updateTemplateAction(id: string, updates: { name?: string; description?: string | null; active?: boolean }) {
+export async function updateTemplateAction(
+  id: string,
+  updates: { name?: string; description?: string | null; active?: boolean }
+) {
   try {
-    const template = await updateWeeklyMenuTemplate(id, updates)
-    revalidatePath('/meal-planner')
-    revalidatePath(`/meal-planner/${id}`)
-    return { success: true, template }
+    const template = await updateDailyMenuTemplate(id, updates)
+    revalidate(id)
+    return { success: true as const, template }
   } catch (error) {
     console.error('Failed to update template:', error)
-    return { success: false, error: 'Failed to update template' }
+    return { success: false as const, error: 'Failed to update plan' }
   }
 }
 
 export async function deleteTemplateAction(id: string) {
   try {
-    await deleteWeeklyMenuTemplate(id)
-    revalidatePath('/meal-planner')
-    return { success: true }
+    await deleteDailyMenuTemplate(id)
+    revalidate()
+    return { success: true as const }
   } catch (error) {
     console.error('Failed to delete template:', error)
-    return { success: false, error: 'Failed to delete template' }
+    return { success: false as const, error: 'Failed to delete plan' }
   }
 }
 
 export async function duplicateTemplateAction(id: string, newName: string) {
   try {
-    const template = await duplicateWeeklyMenuTemplate(id, newName)
-    revalidatePath('/meal-planner')
-    return { success: true, template }
+    const template = await duplicateDailyMenuTemplate(id, newName.trim() || 'Copy')
+    revalidate()
+    return { success: true as const, template }
   } catch (error) {
     console.error('Failed to duplicate template:', error)
-    return { success: false, error: 'Failed to duplicate template' }
+    return { success: false as const, error: 'Failed to duplicate plan' }
   }
 }
 
 export async function updateMealAction(id: string, updates: { prep_day_offset?: number; notes?: string | null }) {
   try {
-    const meal = await updateTemplateMeal(id, updates)
-    revalidatePath('/meal-planner')
-    return { success: true, meal }
+    const meal = await updateDailyTemplateMeal(id, updates)
+    revalidate()
+    return { success: true as const, meal }
   } catch (error) {
     console.error('Failed to update meal:', error)
-    return { success: false, error: 'Failed to update meal' }
+    return { success: false as const, error: 'Failed to update meal' }
   }
 }
 
@@ -73,51 +80,25 @@ export async function addRecipeToMealAction(
   templateMealId: string,
   recipeId: string,
   recipeRole: string,
-  servingTarget: string,
-  notes?: string
+  servingTarget: string
 ) {
   try {
-    const recipe = await addRecipeToTemplateMeal(templateMealId, recipeId, recipeRole, servingTarget, notes)
-    revalidatePath('/meal-planner')
-    return { success: true, recipe }
+    const recipe = await addRecipeToDailyTemplateMeal(templateMealId, recipeId, recipeRole, servingTarget)
+    revalidate()
+    return { success: true as const, recipe }
   } catch (error) {
     console.error('Failed to add recipe:', error)
-    return { success: false, error: 'Failed to add recipe' }
-  }
-}
-
-export async function updateMealRecipeAction(
-  id: string,
-  updates: { recipe_role?: string; serving_target?: string; order_index?: number; notes?: string | null }
-) {
-  try {
-    const recipe = await updateTemplateMealRecipe(id, updates)
-    revalidatePath('/meal-planner')
-    return { success: true, recipe }
-  } catch (error) {
-    console.error('Failed to update recipe:', error)
-    return { success: false, error: 'Failed to update recipe' }
+    return { success: false as const, error: 'Failed to add recipe' }
   }
 }
 
 export async function removeRecipeFromMealAction(id: string) {
   try {
-    await removeRecipeFromTemplateMeal(id)
-    revalidatePath('/meal-planner')
-    return { success: true }
+    await removeRecipeFromDailyTemplateMeal(id)
+    revalidate()
+    return { success: true as const }
   } catch (error) {
     console.error('Failed to remove recipe:', error)
-    return { success: false, error: 'Failed to remove recipe' }
-  }
-}
-
-export async function reorderMealRecipesAction(templateMealId: string, recipeIds: string[]) {
-  try {
-    await reorderTemplateMealRecipes(templateMealId, recipeIds)
-    revalidatePath('/meal-planner')
-    return { success: true }
-  } catch (error) {
-    console.error('Failed to reorder recipes:', error)
-    return { success: false, error: 'Failed to reorder recipes' }
+    return { success: false as const, error: 'Failed to remove recipe' }
   }
 }

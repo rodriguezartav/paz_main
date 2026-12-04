@@ -28,7 +28,6 @@ const ingredientTypes: { value: IngredientType; label: string }[] = [
 ]
 
 const measurements: { value: Measurement; label: string }[] = [
-  { value: 'kg', label: 'kg' },
   { value: 'unit', label: 'unit' },
   { value: 'ml', label: 'ml' },
   { value: 'tbsp', label: 'tbsp' }
@@ -37,7 +36,7 @@ const measurements: { value: Measurement; label: string }[] = [
 export function IngredientForm({ open, onOpenChange, ingredient, onSave, isLoading }: IngredientFormProps) {
   const [name, setName] = useState('')
   const [type, setType] = useState<IngredientType>('staple')
-  const [measurement, setMeasurement] = useState<Measurement>('kg')
+  const [measurement, setMeasurement] = useState<Measurement>('g')
   const [perPerson, setPerPerson] = useState<string>('')
   const [perWeek, setPerWeek] = useState<string>('')
   const [inStock, setInStock] = useState<string>('')
@@ -55,7 +54,7 @@ export function IngredientForm({ open, onOpenChange, ingredient, onSave, isLoadi
     } else {
       setName('')
       setType('staple')
-      setMeasurement('kg')
+      setMeasurement('g')
       setPerPerson('')
       setPerWeek('')
       setInStock('')

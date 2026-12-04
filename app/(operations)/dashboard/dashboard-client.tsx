@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import type { Resident, Room, Recipe, WeeklyMealPlan, DayOfWeek } from '@/lib/types'
+import type { Guest, Room, Recipe, DailyMealPlan } from '@/lib/types'
 import { 
   UtensilsCrossed, 
   Users, 
@@ -23,18 +23,16 @@ import {
 import { cn } from '@/lib/utils'
 
 interface DashboardClientProps {
-  residents: Resident[]
-  pendingApplications: number
+  guests: Guest[]
   rooms: Room[]
   recipes: Recipe[]
-  mealPlans: WeeklyMealPlan[]
+  mealPlans: DailyMealPlan[]
   startDate: string
   endDate: string
 }
 
 export function DashboardClient({
-  residents,
-  pendingApplications,
+  guests,
   rooms,
   recipes,
   mealPlans,
@@ -58,9 +56,9 @@ export function DashboardClient({
     })
   }
 
-  // Calculate residents per day
-  const getResidentsForDay = (dateString: string) => {
-    return residents.filter(r => {
+  // Calculate guests per day
+  const getGuestsForDay = (dateString: string) => {
+    return guests.filter(r => {
       const arrival = r.arrival_date
       const departure = r.departure_date
       return arrival <= dateString && departure >= dateString
@@ -68,8 +66,8 @@ export function DashboardClient({
   }
 
   // Calculate arrivals and departures per day
-  const getArrivalsForDay = (dateString: string) => residents.filter(r => r.arrival_date === dateString)
-  const getDeparturesForDay = (dateString: string) => residents.filter(r => r.departure_date === dateString)
+  const getArrivalsForDay = (dateString: string) => guests.filter(r => r.arrival_date === dateString)
+  const getDeparturesForDay = (dateString: string) => guests.filter(r => r.departure_date === dateString)
 
   // Calculate total beds and occupied beds
   const totalBeds = rooms.reduce((sum, room) => sum + (room.beds?.length || 0), 0)
@@ -79,46 +77,25 @@ export function DashboardClient({
 
   // Diet counts for meal planning
   const getDietCounts = (dateString: string) => {
-    const dayResidents = getResidentsForDay(dateString)
+    const dayGuests = getGuestsForDay(dateString)
     return {
-      total: dayResidents.length,
-      eatsAll: dayResidents.filter(r => r.diet === 'eats_all').length,
-      vegetarian: dayResidents.filter(r => r.diet === 'vegetarian').length,
-      vegan: dayResidents.filter(r => r.diet === 'vegan').length,
+      total: dayGuests.length,
+      eatsAll: dayGuests.filter(r => r.diet === 'eats_all').length,
+      vegetarian: dayGuests.filter(r => r.diet === 'vegetarian').length,
+      vegan: dayGuests.filter(r => r.diet === 'vegan').length,
     }
   }
 
-  // Get day of week from date
-  const getDayOfWeek = (date: Date): DayOfWeek => {
-    const days: DayOfWeek[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-    return days[date.getDay()]
-  }
-
-  // Get meals for a specific date from meal plans
   const getMealsForDay = (dateString: string) => {
-    const date = new Date(dateString + 'T00:00:00')
-    const dayOfWeek = getDayOfWeek(date)
-    
-    // Find the meal plan that covers this date
-    for (const plan of mealPlans) {
-      const weekStart = new Date(plan.week_start_date + 'T00:00:00')
-      const weekEnd = new Date(weekStart)
-      weekEnd.setDate(weekEnd.getDate() + 6)
-      
-      if (date >= weekStart && date <= weekEnd) {
-        // Found the plan, get meals for this day
-        const brunchMeal = plan.meals?.find(m => m.day_of_week === dayOfWeek && m.meal_type === 'brunch')
-        const dinnerMeal = plan.meals?.find(m => m.day_of_week === dayOfWeek && m.meal_type === 'dinner')
-        
-        return {
-          brunch: brunchMeal?.recipes?.map(r => r.recipe).filter(Boolean) || [],
-          dinner: dinnerMeal?.recipes?.map(r => r.recipe).filter(Boolean) || [],
-          hasPlan: true
-        }
-      }
+    const plan = mealPlans.find(p => p.plan_date === dateString)
+    if (!plan) return { brunch: [], dinner: [], hasPlan: false }
+    const brunchMeal = plan.meals?.find(m => m.meal_type === 'brunch')
+    const dinnerMeal = plan.meals?.find(m => m.meal_type === 'dinner')
+    return {
+      brunch: brunchMeal?.recipes?.map(r => r.recipe).filter(Boolean) || [],
+      dinner: dinnerMeal?.recipes?.map(r => r.recipe).filter(Boolean) || [],
+      hasPlan: true,
     }
-    
-    return { brunch: [], dinner: [], hasPlan: false }
   }
 
   return (
@@ -129,16 +106,16 @@ export function DashboardClient({
           <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
           <p className="text-muted-foreground">Overview for the next 7 days</p>
         </div>
-        <Link href="/apply">
+        <Link href="/book">
           <Button size="lg">
             <ClipboardList className="mr-2 h-5 w-5" />
-            Apply to Visit
+            New Booking
           </Button>
         </Link>
       </div>
 
       {/* Quick Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
@@ -146,8 +123,8 @@ export function DashboardClient({
                 <Users className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Today&apos;s Residents</p>
-                <p className="text-2xl font-bold">{getResidentsForDay(startDate).length}</p>
+                <p className="text-sm text-muted-foreground">Today&apos;s Guests</p>
+                <p className="text-2xl font-bold">{getGuestsForDay(startDate).length}</p>
               </div>
             </div>
           </CardContent>
@@ -167,19 +144,6 @@ export function DashboardClient({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-orange-500/10 p-2">
-                <ClipboardList className="h-5 w-5 text-orange-600" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Pending Applications</p>
-                <p className="text-2xl font-bold">{pendingApplications}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
 
         <Card>
           <CardContent className="p-4">
@@ -355,18 +319,18 @@ export function DashboardClient({
           </CardContent>
         </Card>
 
-        {/* Residents Status */}
+        {/* Guests Status */}
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Users className="h-5 w-5" />
-                  Residents Status
+                  Guests Status
                 </CardTitle>
                 <CardDescription>Arrivals & departures for next 7 days</CardDescription>
               </div>
-              <Link href="/residents">
+              <Link href="/guests">
                 <Button variant="ghost" size="sm">
                   View All <ChevronRight className="ml-1 h-4 w-4" />
                 </Button>
@@ -376,7 +340,7 @@ export function DashboardClient({
           <CardContent>
             <div className="space-y-2">
               {days.map((day) => {
-                const staying = getResidentsForDay(day.dateString)
+                const staying = getGuestsForDay(day.dateString)
                 const arrivals = getArrivalsForDay(day.dateString)
                 const departures = getDeparturesForDay(day.dateString)
                 
@@ -418,56 +382,6 @@ export function DashboardClient({
                   </div>
                 )
               })}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Applications Status */}
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <ClipboardList className="h-5 w-5" />
-                  Applications
-                </CardTitle>
-                <CardDescription>Pending applications need review</CardDescription>
-              </div>
-              <Link href="/applications">
-                <Button variant="ghost" size="sm">
-                  View All <ChevronRight className="ml-1 h-4 w-4" />
-                </Button>
-              </Link>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col items-center justify-center py-6 text-center">
-              {pendingApplications > 0 ? (
-                <>
-                  <div className="rounded-full bg-orange-100 p-4 mb-4">
-                    <ClipboardList className="h-8 w-8 text-orange-600" />
-                  </div>
-                  <p className="text-3xl font-bold text-foreground mb-1">{pendingApplications}</p>
-                  <p className="text-sm text-muted-foreground mb-4">pending applications to review</p>
-                  <Link href="/applications">
-                    <Button>Review Applications</Button>
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <div className="rounded-full bg-green-100 p-4 mb-4">
-                    <ClipboardList className="h-8 w-8 text-green-600" />
-                  </div>
-                  <p className="text-lg font-medium text-foreground mb-1">All caught up!</p>
-                  <p className="text-sm text-muted-foreground mb-4">No pending applications</p>
-                </>
-              )}
-              <Link href="/apply" className="mt-2">
-                <Button variant="outline">
-                  <ClipboardList className="mr-2 h-4 w-4" />
-                  Apply Now
-                </Button>
-              </Link>
             </div>
           </CardContent>
         </Card>

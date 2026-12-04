@@ -1,6 +1,6 @@
 'use server'
 
-import { createRateRule, updateRateRule, toggleRateRuleActive, createResidentPriceModifier, updateResidentPriceModifier, toggleResidentPriceModifierActive } from '@/lib/db/queries'
+import { createRateRule, updateRateRule, toggleRateRuleActive, createGuestPriceModifier, updateGuestPriceModifier, toggleGuestPriceModifierActive } from '@/lib/db/queries'
 import type { RateApplicationType, RateRoomType, AdjustmentType } from '@/lib/types'
 import { revalidatePath } from 'next/cache'
 
@@ -46,8 +46,8 @@ export async function toggleRateRuleActiveAction(id: string, isActive: boolean) 
   revalidatePath('/rates')
 }
 
-// Resident Price Modifier Actions
-export async function createResidentPriceModifierAction(data: {
+// Guest Price Modifier Actions
+export async function createGuestPriceModifierAction(data: {
   name: string
   min_nights: number
   max_nights: number | null
@@ -56,7 +56,7 @@ export async function createResidentPriceModifierAction(data: {
   is_active: boolean
   notes?: string | null
 }) {
-  await createResidentPriceModifier({
+  await createGuestPriceModifier({
     name: data.name,
     min_nights: data.min_nights,
     max_nights: data.max_nights,
@@ -68,7 +68,7 @@ export async function createResidentPriceModifierAction(data: {
   revalidatePath('/rates')
 }
 
-export async function updateResidentPriceModifierAction(
+export async function updateGuestPriceModifierAction(
   id: string,
   data: {
     name?: string
@@ -80,11 +80,11 @@ export async function updateResidentPriceModifierAction(
     notes?: string | null
   }
 ) {
-  await updateResidentPriceModifier(id, data)
+  await updateGuestPriceModifier(id, data)
   revalidatePath('/rates')
 }
 
-export async function toggleResidentPriceModifierActiveAction(id: string, isActive: boolean) {
-  await toggleResidentPriceModifierActive(id, isActive)
+export async function toggleGuestPriceModifierActiveAction(id: string, isActive: boolean) {
+  await toggleGuestPriceModifierActive(id, isActive)
   revalidatePath('/rates')
 }

@@ -20,9 +20,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const supabase = await createClient()
     const { data, error } = await supabase
-      .from('residents')
+      .from('guests')
       .select(
-        'id, name, email, whatsapp, nationality, gender, age, diet, resident_type, status, arrival_date, departure_date, nightly_rate, room, bed, notes, created_at',
+        'id, name, email, whatsapp, nationality, gender, age, diet, guest_type, status, arrival_date, departure_date, nightly_rate, room, bed, notes, created_at',
       )
       .eq('id', id)
       .maybeSingle()

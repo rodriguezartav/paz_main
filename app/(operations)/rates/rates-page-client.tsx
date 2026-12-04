@@ -19,18 +19,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import type { RateRule, RateApplicationType, RateRoomType, ResidentPriceModifier, AdjustmentType, ResidentType } from '@/lib/types'
+import type { RateRule, RateApplicationType, RateRoomType, GuestPriceModifier, AdjustmentType, GuestType } from '@/lib/types'
 import { Plus, Pencil, DollarSign, Users, Home, Tent, Loader2, Calculator, AlertTriangle, Info, Percent, Hash, ArrowRight } from 'lucide-react'
 import { calculateRate, isRateCalculationError, formatCurrency, determineApplicationType } from '@/lib/utils/rate-calculator'
-import { createRateRuleAction, updateRateRuleAction, toggleRateRuleActiveAction, createResidentPriceModifierAction, updateResidentPriceModifierAction, toggleResidentPriceModifierActiveAction } from './actions'
+import { createRateRuleAction, updateRateRuleAction, toggleRateRuleActiveAction, createGuestPriceModifierAction, updateGuestPriceModifierAction, toggleGuestPriceModifierActiveAction } from './actions'
 
 interface RatesPageClientProps {
   initialRates: RateRule[]
-  initialModifiers: ResidentPriceModifier[]
+  initialModifiers: GuestPriceModifier[]
 }
 
 const applicationTypeOptions: { value: RateApplicationType; label: string }[] = [
-  { value: 'resident', label: 'Resident' },
+  { value: 'resident', label: 'Long stay' },
   { value: 'volunteer', label: 'Volunteer' },
   { value: 'retreat', label: 'Retreat' },
 ]
@@ -68,7 +68,7 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
 
   // Modifier Dialog state
   const [isModifierDialogOpen, setIsModifierDialogOpen] = useState(false)
-  const [editingModifier, setEditingModifier] = useState<ResidentPriceModifier | null>(null)
+  const [editingModifier, setEditingModifier] = useState<GuestPriceModifier | null>(null)
   
   // Modifier Form state
   const [modFormName, setModFormName] = useState('')
@@ -82,11 +82,11 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
   // Preview Tool state
   const [previewNights, setPreviewNights] = useState('')
   const [previewRoomType, setPreviewRoomType] = useState<RateRoomType>('double')
-  const [previewResidentType, setPreviewResidentType] = useState<ResidentType>('resident')
+  const [previewGuestType, setPreviewGuestType] = useState<GuestType>('resident')
 
   // Stats
   const activeRates = initialRates.filter(r => r.is_active)
-  const residentRates = initialRates.filter(r => r.application_type === 'resident')
+  const guestRates = initialRates.filter(r => r.application_type === 'resident')
   const volunteerRates = initialRates.filter(r => r.application_type === 'volunteer')
   const retreatRates = initialRates.filter(r => r.application_type === 'retreat')
   const activeModifiers = initialModifiers.filter(m => m.is_active)
@@ -100,20 +100,20 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
     }
 
     const result = calculateRate(
-      { nights, roomType: previewRoomType, residentType: previewResidentType },
+      { nights, roomType: previewRoomType, guestType: previewGuestType },
       initialRates,
       initialModifiers
     )
 
     return result
-  }, [previewNights, previewRoomType, previewResidentType, initialRates, initialModifiers])
+  }, [previewNights, previewRoomType, previewGuestType, initialRates, initialModifiers])
 
   // Derived application type for preview display
   const previewApplicationType = useMemo(() => {
     const nights = parseInt(previewNights)
     if (isNaN(nights) || nights <= 0) return null
-    return determineApplicationType(previewResidentType, nights)
-  }, [previewNights, previewResidentType])
+    return determineApplicationType(previewGuestType, nights)
+  }, [previewNights, previewGuestType])
 
   // Rate dialog handlers
   const openCreateRateDialog = () => {
@@ -186,7 +186,7 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
     setIsModifierDialogOpen(true)
   }
 
-  const openEditModifierDialog = (modifier: ResidentPriceModifier) => {
+  const openEditModifierDialog = (modifier: GuestPriceModifier) => {
     setEditingModifier(modifier)
     setModFormName(modifier.name)
     setModFormMinNights(modifier.min_nights.toString())
@@ -208,7 +208,7 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
 
     startTransition(async () => {
       if (editingModifier) {
-        await updateResidentPriceModifierAction(editingModifier.id, {
+        await updateGuestPriceModifierAction(editingModifier.id, {
           name: modFormName.trim(),
           min_nights: minNights,
           max_nights: maxNights,
@@ -218,7 +218,7 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
           notes: modFormNotes.trim() || null
         })
       } else {
-        await createResidentPriceModifierAction({
+        await createGuestPriceModifierAction({
           name: modFormName.trim(),
           min_nights: minNights,
           max_nights: maxNights,
@@ -233,9 +233,9 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
     })
   }
 
-  const handleToggleModifierActive = (modifier: ResidentPriceModifier) => {
+  const handleToggleModifierActive = (modifier: GuestPriceModifier) => {
     startTransition(async () => {
-      await toggleResidentPriceModifierActiveAction(modifier.id, !modifier.is_active)
+      await toggleGuestPriceModifierActiveAction(modifier.id, !modifier.is_active)
       router.refresh()
     })
   }
@@ -322,7 +322,7 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
         <div>
           <h1 className="text-2xl font-bold text-foreground">Guest Rates</h1>
           <p className="text-muted-foreground">
-            Manage base nightly rates and resident price modifiers.
+            Manage base nightly rates and guest price modifiers.
           </p>
         </div>
         <Button onClick={openCreateRateDialog} disabled={isPending}>
@@ -353,8 +353,8 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
                 <Users className="h-5 w-5 text-blue-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{residentRates.length}</p>
-                <p className="text-xs text-muted-foreground">Resident</p>
+                <p className="text-2xl font-bold">{guestRates.length}</p>
+                <p className="text-xs text-muted-foreground">Guest</p>
               </div>
             </div>
           </CardContent>
@@ -408,10 +408,10 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
         ) : (
           <div className="space-y-6">
             {renderRateGroup(
-              'Resident Rates',
-              residentRates,
+              'Guest Rates',
+              guestRates,
               <Users className="h-5 w-5 text-blue-600" />,
-              'Resident base rates apply from 8 nights onward. Resident discounts may apply depending on length of stay.'
+              'Guest base rates apply from 8 nights onward. Guest discounts may apply depending on length of stay.'
             )}
             {renderRateGroup(
               'Volunteer Rates',
@@ -429,13 +429,13 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
         )}
       </div>
 
-      {/* Resident Price Modifiers Section */}
+      {/* Guest Price Modifiers Section */}
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-foreground">Resident Price Modifiers</h2>
+            <h2 className="text-xl font-semibold text-foreground">Guest Price Modifiers</h2>
             <p className="text-sm text-muted-foreground">
-              Discounts applied to resident stays based on length of stay.
+              Discounts applied to guest stays based on length of stay.
             </p>
           </div>
           <Button onClick={openCreateModifierDialog} disabled={isPending} variant="outline">
@@ -454,7 +454,7 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
               </Badge>
             </div>
             <CardDescription className="text-xs">
-              Price modifiers apply ONLY to resident rates. Volunteer and retreat rates use base rates only.
+              Price modifiers apply ONLY to guest rates. Volunteer and retreat rates use base rates only.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -527,20 +527,20 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
               <CardTitle className="text-lg">Calculate Stay Rate</CardTitle>
             </div>
             <CardDescription>
-              Select resident type, room type, and number of nights to calculate the applicable rate.
-              Rates are automatically determined based on stay length and resident type.
+              Select guest type, room type, and number of nights to calculate the applicable rate.
+              Rates are automatically determined based on stay length and guest type.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-2">
-                <Label>Resident Type</Label>
-                <Select value={previewResidentType} onValueChange={(v) => setPreviewResidentType(v as ResidentType)}>
+                <Label>Guest Type</Label>
+                <Select value={previewGuestType} onValueChange={(v) => setPreviewGuestType(v as GuestType)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="resident">Resident</SelectItem>
+                    <SelectItem value="resident">Long stay</SelectItem>
                     <SelectItem value="volunteer">Volunteer</SelectItem>
                     <SelectItem value="retreat">Retreat</SelectItem>
                   </SelectContent>
@@ -578,12 +578,12 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
               <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 rounded-lg px-3 py-2">
                 <Info className="h-4 w-4 shrink-0" />
                 <span>
-                  {previewResidentType === 'volunteer' ? (
+                  {previewGuestType === 'volunteer' ? (
                     'Volunteers always use volunteer rates regardless of stay length.'
                   ) : parseInt(previewNights) < 8 ? (
                     <>Stays under 8 nights use <Badge variant="outline" className="mx-1">Retreat</Badge> rates.</>
                   ) : (
-                    <>Stays of 8+ nights use <Badge variant="outline" className="mx-1">Resident</Badge> rates with applicable discounts.</>
+                    <>Stays of 8+ nights use <Badge variant="outline" className="mx-1">Long stay</Badge> rates with applicable discounts.</>
                   )}
                 </span>
               </div>
@@ -679,7 +679,7 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
                 id="name"
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
-                placeholder="e.g., Resident Quad"
+                placeholder="e.g., Guest Quad"
               />
             </div>
 
@@ -807,7 +807,7 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
             <DialogDescription>
               {editingModifier 
                 ? 'Update the price modifier details below.' 
-                : 'Set up a new resident price modifier.'}
+                : 'Set up a new guest price modifier.'}
             </DialogDescription>
           </DialogHeader>
           
@@ -818,7 +818,7 @@ export function RatesPageClient({ initialRates, initialModifiers }: RatesPageCli
                 id="modName"
                 value={modFormName}
                 onChange={(e) => setModFormName(e.target.value)}
-                placeholder="e.g., Resident 8 to 14 Nights"
+                placeholder="e.g., Guest 8 to 14 Nights"
               />
             </div>
 

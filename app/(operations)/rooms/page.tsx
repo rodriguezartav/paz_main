@@ -1,11 +1,11 @@
-import { getRooms, getActiveResidents } from '@/lib/db/queries'
+import { getRooms, getActiveGuests } from '@/lib/db/queries'
 import { RoomsPageClient } from './rooms-page-client'
 
 export default async function RoomsPage() {
-  const [rooms, residents] = await Promise.all([
+  const [rooms, guests] = await Promise.all([
     getRooms(),
-    getActiveResidents()
+    getActiveGuests()
   ])
 
-  return <RoomsPageClient initialRooms={rooms} residents={residents} />
+  return <RoomsPageClient initialRooms={rooms} guests={guests} />
 }

@@ -8,8 +8,8 @@ import {
   createBed,
   updateBed,
   deleteBed,
-  assignResidentToBed,
-  assignResidentToMultipleBeds,
+  assignGuestToBed,
+  assignGuestToMultipleBeds,
   unassignBed,
   getRoomById,
 } from '@/lib/db/queries'
@@ -59,28 +59,28 @@ export async function deleteBedAction(id: string) {
   revalidatePath('/rooms')
 }
 
-export async function assignBedAction(residentId: string, bedId: string) {
-  const assignment = await assignResidentToBed(residentId, bedId)
+export async function assignBedAction(guestId: string, bedId: string) {
+  const assignment = await assignGuestToBed(guestId, bedId)
   revalidatePath('/rooms')
-  revalidatePath('/residents')
+  revalidatePath('/guests')
   return assignment
 }
 
 export async function unassignBedAction(bedId: string) {
   await unassignBed(bedId)
   revalidatePath('/rooms')
-  revalidatePath('/residents')
+  revalidatePath('/guests')
 }
 
-export async function assignAllBedsInRoomAction(residentId: string, roomId: string) {
+export async function assignAllBedsInRoomAction(guestId: string, roomId: string) {
   const room = await getRoomById(roomId)
   if (!room || !room.beds) {
     throw new Error('Room not found or has no beds')
   }
   
   const bedIds = room.beds.map(bed => bed.id)
-  const assignments = await assignResidentToMultipleBeds(residentId, bedIds)
+  const assignments = await assignGuestToMultipleBeds(guestId, bedIds)
   revalidatePath('/rooms')
-  revalidatePath('/residents')
+  revalidatePath('/guests')
   return assignments
 }

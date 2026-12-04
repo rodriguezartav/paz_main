@@ -1,4 +1,5 @@
-import { getDashboardResidents, getPendingApplicationsCount, getRoomOccupancyForDateRange, getRecipes, getMealPlansForDateRange } from '@/lib/db/queries'
+import { getDashboardGuests, getRoomOccupancyForDateRange, getRecipes } from '@/lib/db/queries'
+import { getDailyMealPlansInRange } from '@/lib/db/daily-meals'
 import { DashboardClient } from './dashboard-client'
 
 export const metadata = {
@@ -30,18 +31,16 @@ export default async function DashboardPage() {
   endDateObj.setDate(today.getDate() + 7)
   const endDate = formatDateYMD(endDateObj)
   
-  const [residents, pendingApplications, roomData, recipes, mealPlans] = await Promise.all([
-    getDashboardResidents(startDate, endDate),
-    getPendingApplicationsCount(),
+  const [guests, roomData, recipes, mealPlans] = await Promise.all([
+    getDashboardGuests(startDate, endDate),
     getRoomOccupancyForDateRange(startDate, endDate),
     getRecipes(),
-    getMealPlansForDateRange(startDate, endDate),
+    getDailyMealPlansInRange(startDate, endDate),
   ])
   
   return (
     <DashboardClient
-      residents={residents}
-      pendingApplications={pendingApplications}
+      guests={guests}
       rooms={roomData.rooms}
       recipes={recipes}
       mealPlans={mealPlans}

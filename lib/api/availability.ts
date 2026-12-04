@@ -24,7 +24,7 @@ export interface ApiRoom {
 interface RawAssignment {
   bed_id: string
   is_active: boolean
-  resident: {
+  guest: {
     arrival_date: string
     departure_date: string
     status: string
@@ -50,14 +50,14 @@ export async function getRoomsWithAvailability(range?: { arrival: string; depart
 
   if (range) {
     const { data: assignments, error: assignmentsError } = await supabase
-      .from('resident_beds')
-      .select('bed_id, is_active, resident:residents (arrival_date, departure_date, status)')
+      .from('guest_beds')
+      .select('bed_id, is_active, guest:guests (arrival_date, departure_date, status)')
       .eq('is_active', true)
 
     if (assignmentsError) throw assignmentsError
 
     for (const a of (assignments || []) as unknown as RawAssignment[]) {
-      const r = a.resident
+      const r = a.guest
       if (!r || NON_BLOCKING_STATUSES.includes(r.status)) continue
       if (r.arrival_date < range.departure && r.departure_date > range.arrival) {
         occupiedBedIds.add(a.bed_id)

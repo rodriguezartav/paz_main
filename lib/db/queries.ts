@@ -1,11 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
-import type { Resident, Payment, Ingredient, Recipe, RecipeIngredient, Building, Room, Bed, ResidentBed, ApplicationQuestion, Application, ApplicationAnswer, ApplicationSection, WeeklyMenuTemplate, WeeklyMenuTemplateMeal, WeeklyMenuTemplateMealRecipe, DayOfWeek, MealType, WeeklyMealPlan, WeeklyMealPlanMeal, WeeklyMealPlanRecipe, DietHeadcount, RateRule, ResidentPriceModifier, ResidentBill, ScheduledActivity } from '@/lib/types'
+import type { Guest, Payment, Ingredient, Recipe, RecipeIngredient, Building, Room, Bed, GuestBed, WeeklyMenuTemplate, WeeklyMenuTemplateMeal, WeeklyMenuTemplateMealRecipe, DayOfWeek, MealType, WeeklyMealPlan, WeeklyMealPlanMeal, WeeklyMealPlanRecipe, DietHeadcount, RateRule, GuestPriceModifier, GuestBill, ScheduledActivity } from '@/lib/types'
 
-// Resident queries
-export async function getResidents(): Promise<Resident[]> {
+// Guest queries
+export async function getGuests(): Promise<Guest[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('residents')
+    .from('guests')
     .select('*')
     .order('arrival_date', { ascending: true })
   
@@ -13,13 +13,13 @@ export async function getResidents(): Promise<Resident[]> {
   return data || []
 }
 
-export async function getResidentById(id: string): Promise<Resident | null> {
+export async function getGuestById(id: string): Promise<Guest | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('residents')
+    .from('guests')
     .select(`
       *,
-      current_bed:resident_beds (
+      current_bed:guest_beds (
         id,
         bed:beds (
           id,
@@ -42,77 +42,38 @@ export async function getResidentById(id: string): Promise<Resident | null> {
   return data
 }
 
-export async function createResidentFromApplication(data: {
-  name: string
-  email: string
-  whatsapp?: string | null
-  nationality?: string | null
-  gender: 'female' | 'male'
-  age?: number | null
-  diet: 'eats_all' | 'vegetarian' | 'vegan'
-  resident_type?: 'volunteer' | 'resident' | 'retreat'
-  arrival_date: string
-  departure_date: string
-  nightly_rate?: number
-  application_id: string
-  notes?: string | null
-}): Promise<Resident> {
-  const supabase = await createClient()
-  
-  // Set resident_since to today's date in Costa Rica timezone when creating from application
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Costa_Rica' })
-  
-  const { data: resident, error } = await supabase
-    .from('residents')
-    .insert({
-      ...data,
-      resident_since: today,
-      status: 'upcoming',
-      check_in_completed: false,
-      release_accepted: false,
-      health_insurance_confirmed: false,
-      media_release_accepted: false,
-      orientation_completed: false,
-    })
-    .select()
-    .single()
-  
-  if (error) throw error
-  return resident
-}
-
-export async function deleteResident(id: string): Promise<void> {
+export async function deleteGuest(id: string): Promise<void> {
   const supabase = await createClient()
   
   // Delete related payments first (cascade)
   const { error: paymentsError } = await supabase
     .from('payments')
     .delete()
-    .eq('resident_id', id)
+    .eq('guest_id', id)
   
   if (paymentsError) throw paymentsError
   
-  // Delete related resident_beds (cascade)
+  // Delete related guest_beds (cascade)
   const { error: bedsError } = await supabase
-    .from('resident_beds')
+    .from('guest_beds')
     .delete()
-    .eq('resident_id', id)
+    .eq('guest_id', id)
   
   if (bedsError) throw bedsError
   
-  // Delete the resident
-  const { error: residentError } = await supabase
-    .from('residents')
+  // Delete the guest
+  const { error: guestError } = await supabase
+    .from('guests')
     .delete()
     .eq('id', id)
   
-  if (residentError) throw residentError
+  if (guestError) throw guestError
 }
 
-export async function getResidentsByStatus(status: Resident['status']): Promise<Resident[]> {
+export async function getGuestsByStatus(status: Guest['status']): Promise<Guest[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('residents')
+    .from('guests')
     .select('*')
     .eq('status', status)
     .order('arrival_date', { ascending: true })
@@ -133,27 +94,27 @@ export async function getPayments(): Promise<Payment[]> {
   return data || []
 }
 
-export async function getPaymentByResidentId(residentId: string): Promise<Payment | null> {
+export async function getPaymentByGuestId(guestId: string): Promise<Payment | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('payments')
     .select('*')
-    .eq('resident_id', residentId)
+    .eq('guest_id', guestId)
     .single()
   
   if (error) return null
   return data
 }
 
-export async function getResidentsWithPayments(): Promise<{ resident: Resident; payment: Payment | null }[]> {
+export async function getGuestsWithPayments(): Promise<{ guest: Guest; payment: Payment | null }[]> {
   const supabase = await createClient()
   
-  const { data: residents, error: residentsError } = await supabase
-    .from('residents')
+  const { data: guests, error: guestsError } = await supabase
+    .from('guests')
     .select('*')
     .order('arrival_date', { ascending: true })
   
-  if (residentsError) throw residentsError
+  if (guestsError) throw guestsError
   
   const { data: payments, error: paymentsError } = await supabase
     .from('payments')
@@ -162,11 +123,11 @@ export async function getResidentsWithPayments(): Promise<{ resident: Resident; 
   if (paymentsError) throw paymentsError
   
   const paymentMap = new Map<string, Payment>()
-  payments?.forEach(p => paymentMap.set(p.resident_id, p))
+  payments?.forEach(p => paymentMap.set(p.guest_id, p))
   
-  return (residents || []).map(resident => ({
-    resident,
-    payment: paymentMap.get(resident.id) || null
+  return (guests || []).map(guest => ({
+    guest,
+    payment: paymentMap.get(guest.id) || null
   }))
 }
 
@@ -368,11 +329,34 @@ export async function deleteRecipe(id: string): Promise<void> {
   if (error) throw error
 }
 
-// Resident mutations
-export async function updateResident(id: string, updates: Partial<Omit<Resident, 'id' | 'created_at' | 'updated_at'>>): Promise<Resident> {
+// Guest mutations
+export async function createGuest(
+  guest: Pick<Guest, 'name' | 'email' | 'gender' | 'diet' | 'guest_type' | 'arrival_date' | 'departure_date' | 'check_in_time' | 'check_out_time'> &
+    Partial<Pick<Guest, 'whatsapp' | 'nationality' | 'age' | 'emergency_contact' | 'nightly_rate' | 'notes'>>
+): Promise<Guest> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('residents')
+    .from('guests')
+    .insert({
+      ...guest,
+      status: 'upcoming',
+      check_in_completed: false,
+      release_accepted: false,
+      health_insurance_confirmed: false,
+      media_release_accepted: false,
+      orientation_completed: false,
+    })
+    .select()
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+export async function updateGuest(id: string, updates: Partial<Omit<Guest, 'id' | 'created_at' | 'updated_at'>>): Promise<Guest> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('guests')
     .update(updates)
     .eq('id', id)
     .select()
@@ -404,10 +388,10 @@ export function calculateNights(arrivalDate: string, departureDate: string): num
 }
 
 // Dashboard queries
-export async function getDashboardResidents(startDate: string, endDate: string): Promise<Resident[]> {
+export async function getDashboardGuests(startDate: string, endDate: string): Promise<Guest[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('residents')
+    .from('guests')
     .select('*')
     .or(`arrival_date.lte.${endDate},departure_date.gte.${startDate}`)
     .order('arrival_date', { ascending: true })
@@ -416,21 +400,9 @@ export async function getDashboardResidents(startDate: string, endDate: string):
   return data || []
 }
 
-export async function getPendingApplicationsCount(): Promise<number> {
-  const supabase = await createClient()
-  const { count, error } = await supabase
-    .from('applications')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'pending')
-    .not('submitted_at', 'is', null)
-  
-  if (error) throw error
-  return count || 0
-}
-
 export async function getRoomOccupancyForDateRange(startDate: string, endDate: string): Promise<{
   rooms: Room[];
-  residents: Resident[];
+  guests: Guest[];
 }> {
   const supabase = await createClient()
   
@@ -442,9 +414,9 @@ export async function getRoomOccupancyForDateRange(startDate: string, endDate: s
       building:buildings (*),
       beds (
         *,
-        current_assignment:resident_beds (
+        current_assignment:guest_beds (
           *,
-          resident:residents (*)
+          guest:guests (*)
         )
       )
     `)
@@ -452,15 +424,15 @@ export async function getRoomOccupancyForDateRange(startDate: string, endDate: s
   
   if (roomsError) throw roomsError
   
-  // Get residents staying during the date range
-  const { data: residents, error: residentsError } = await supabase
-    .from('residents')
+  // Get guests staying during the date range
+  const { data: guests, error: guestsError } = await supabase
+    .from('guests')
     .select('*')
     .lte('arrival_date', endDate)
     .gte('departure_date', startDate)
     .in('status', ['checked_in', 'staying', 'upcoming'])
   
-  if (residentsError) throw residentsError
+  if (guestsError) throw guestsError
   
   // Process rooms to filter active assignments
   const processedRooms = (rooms || []).map(room => ({
@@ -473,7 +445,7 @@ export async function getRoomOccupancyForDateRange(startDate: string, endDate: s
   
   return {
     rooms: processedRooms,
-    residents: residents || []
+    guests: guests || []
   }
 }
 
@@ -488,9 +460,9 @@ export async function getBuildings(): Promise<Building[]> {
         *,
         beds (
           *,
-          current_assignment:resident_beds (
+          current_assignment:guest_beds (
             *,
-            resident:residents (*)
+            guest:guests (*)
           )
         )
       )
@@ -522,9 +494,9 @@ export async function getBuildingById(id: string): Promise<Building | null> {
         *,
         beds (
           *,
-          current_assignment:resident_beds (
+          current_assignment:guest_beds (
             *,
-            resident:residents (*)
+            guest:guests (*)
           )
         )
       )
@@ -591,9 +563,9 @@ export async function getRooms(): Promise<Room[]> {
       building:buildings (*),
       beds (
         *,
-        current_assignment:resident_beds (
+        current_assignment:guest_beds (
           *,
-          resident:residents (*)
+          guest:guests (*)
         )
       )
     `)
@@ -619,9 +591,9 @@ export async function getRoomById(id: string): Promise<Room | null> {
       *,
       beds (
         *,
-        current_assignment:resident_beds (
+        current_assignment:guest_beds (
           *,
-          resident:residents (*)
+          guest:guests (*)
         )
       )
     `)
@@ -710,13 +682,13 @@ export async function deleteBed(id: string): Promise<void> {
   if (error) throw error
 }
 
-// Resident-Bed assignment queries
-export async function assignResidentToBed(residentId: string, bedId: string): Promise<ResidentBed> {
+// Guest-Bed assignment queries
+export async function assignGuestToBed(guestId: string, bedId: string): Promise<GuestBed> {
   const supabase = await createClient()
   
   // First, check if bed already has an active assignment
   const { data: existingAssignment } = await supabase
-    .from('resident_beds')
+    .from('guest_beds')
     .select('*')
     .eq('bed_id', bedId)
     .eq('is_active', true)
@@ -725,16 +697,16 @@ export async function assignResidentToBed(residentId: string, bedId: string): Pr
   // If there's an existing assignment, deactivate it
   if (existingAssignment) {
     await supabase
-      .from('resident_beds')
+      .from('guest_beds')
       .update({ is_active: false, released_at: new Date().toISOString() })
       .eq('id', existingAssignment.id)
   }
   
   // Create new assignment
   const { data, error } = await supabase
-    .from('resident_beds')
+    .from('guest_beds')
     .insert({
-      resident_id: residentId,
+      guest_id: guestId,
       bed_id: bedId,
       is_active: true
     })
@@ -745,13 +717,13 @@ export async function assignResidentToBed(residentId: string, bedId: string): Pr
   return data
 }
 
-export async function assignResidentToMultipleBeds(residentId: string, bedIds: string[]): Promise<ResidentBed[]> {
+export async function assignGuestToMultipleBeds(guestId: string, bedIds: string[]): Promise<GuestBed[]> {
   const supabase = await createClient()
   
   // First, deactivate any existing assignments for these beds
   for (const bedId of bedIds) {
     await supabase
-      .from('resident_beds')
+      .from('guest_beds')
       .update({ is_active: false, released_at: new Date().toISOString() })
       .eq('bed_id', bedId)
       .eq('is_active', true)
@@ -759,13 +731,13 @@ export async function assignResidentToMultipleBeds(residentId: string, bedIds: s
   
   // Create new assignments
   const assignments = bedIds.map(bedId => ({
-    resident_id: residentId,
+    guest_id: guestId,
     bed_id: bedId,
     is_active: true
   }))
   
   const { data, error } = await supabase
-    .from('resident_beds')
+    .from('guest_beds')
     .insert(assignments)
     .select()
   
@@ -776,7 +748,7 @@ export async function assignResidentToMultipleBeds(residentId: string, bedIds: s
 export async function unassignBed(bedId: string): Promise<void> {
   const supabase = await createClient()
   const { error } = await supabase
-    .from('resident_beds')
+    .from('guest_beds')
     .update({ is_active: false, released_at: new Date().toISOString() })
     .eq('bed_id', bedId)
     .eq('is_active', true)
@@ -784,10 +756,10 @@ export async function unassignBed(bedId: string): Promise<void> {
   if (error) throw error
 }
 
-export async function getResidentBeds(residentId: string): Promise<ResidentBed[]> {
+export async function getGuestBeds(guestId: string): Promise<GuestBed[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('resident_beds')
+    .from('guest_beds')
     .select(`
       *,
       bed:beds (
@@ -795,354 +767,24 @@ export async function getResidentBeds(residentId: string): Promise<ResidentBed[]
         room:rooms (*)
       )
     `)
-    .eq('resident_id', residentId)
+    .eq('guest_id', guestId)
     .eq('is_active', true)
   
   if (error) throw error
   return data || []
 }
 
-// Get all residents for assignment dropdown
-export async function getActiveResidents(): Promise<Resident[]> {
+// Get all guests for assignment dropdown
+export async function getActiveGuests(): Promise<Guest[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('residents')
+    .from('guests')
     .select('*')
     .in('status', ['checked_in', 'staying', 'upcoming'])
     .order('name', { ascending: true })
   
   if (error) throw error
   return data || []
-}
-
-// Application Question queries
-export async function getApplicationQuestions(activeOnly = true): Promise<ApplicationQuestion[]> {
-  const supabase = await createClient()
-  let query = supabase
-    .from('application_questions')
-    .select('*')
-    .order('section_key', { ascending: true })
-    .order('order_index', { ascending: true })
-  
-  if (activeOnly) {
-    query = query.eq('active', true)
-  }
-  
-  const { data, error } = await query
-  
-  if (error) throw error
-  return data || []
-}
-
-export async function getApplicationSections(activeOnly = true): Promise<ApplicationSection[]> {
-  const questions = await getApplicationQuestions(activeOnly)
-  
-  const sectionMap = new Map<string, ApplicationSection>()
-  const sectionOrder = [
-    'basic_info', 'reason_coming', 'essentials', 'digital_detox', 
-    'emotional_maturity', 'community_life', 'nature_risk', 
-    'activities', 'work_wifi', 'expectations', 'final_note'
-  ]
-  
-  for (const question of questions) {
-    if (!sectionMap.has(question.section_key)) {
-      sectionMap.set(question.section_key, {
-        key: question.section_key,
-        title: question.section_title,
-        intro: question.section_intro,
-        questions: []
-      })
-    }
-    sectionMap.get(question.section_key)!.questions.push(question)
-  }
-  
-  // Sort sections according to predefined order
-  const sections: ApplicationSection[] = []
-  for (const key of sectionOrder) {
-    if (sectionMap.has(key)) {
-      sections.push(sectionMap.get(key)!)
-    }
-  }
-  
-  // Add any sections not in the predefined order at the end
-  for (const [key, section] of sectionMap) {
-    if (!sectionOrder.includes(key)) {
-      sections.push(section)
-    }
-  }
-  
-  return sections
-}
-
-export async function getApplicationQuestionById(id: string): Promise<ApplicationQuestion | null> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('application_questions')
-    .select('*')
-    .eq('id', id)
-    .single()
-  
-  if (error) return null
-  return data
-}
-
-export async function createApplicationQuestion(question: Omit<ApplicationQuestion, 'id' | 'created_at' | 'updated_at'>): Promise<ApplicationQuestion> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('application_questions')
-    .insert(question)
-    .select()
-    .single()
-  
-  if (error) throw error
-  return data
-}
-
-export async function updateApplicationQuestion(id: string, question: Partial<Omit<ApplicationQuestion, 'id' | 'created_at' | 'updated_at'>>): Promise<ApplicationQuestion> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('application_questions')
-    .update(question)
-    .eq('id', id)
-    .select()
-    .single()
-  
-  if (error) throw error
-  return data
-}
-
-export async function deleteApplicationQuestion(id: string): Promise<void> {
-  const supabase = await createClient()
-  
-  // First delete any answers referencing this question (cascade)
-  const { error: answersError } = await supabase
-    .from('application_answers')
-    .delete()
-    .eq('question_id', id)
-  
-  if (answersError) throw answersError
-  
-  // Then delete the question
-  const { error } = await supabase
-    .from('application_questions')
-    .delete()
-    .eq('id', id)
-  
-  if (error) throw error
-}
-
-// Application queries
-export async function getApplications(): Promise<Application[]> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('applications')
-    .select(`
-      *,
-      answers:application_answers (
-        *,
-        question:application_questions (*)
-      )
-    `)
-    .order('submitted_at', { ascending: false })
-  
-  if (error) throw error
-  return data || []
-}
-
-export async function getApplicationById(id: string): Promise<Application | null> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('applications')
-    .select(`
-      *,
-      answers:application_answers (
-        *,
-        question:application_questions (*)
-      )
-    `)
-    .eq('id', id)
-    .single()
-  
-  if (error) return null
-  return data
-}
-
-export async function createApplication(answers: { question_id: string; answer_value: any; question_text_snapshot: string; section_title_snapshot: string; question_type_snapshot: string }[]): Promise<Application> {
-  const supabase = await createClient()
-  
-  // Extract name, email, phone from answers
-  let applicantName: string | null = null
-  let applicantEmail: string | null = null
-  let applicantPhone: string | null = null
-  
-  for (const answer of answers) {
-    const text = answer.question_text_snapshot.toLowerCase()
-    if (text.includes('full name')) {
-      applicantName = String(answer.answer_value)
-    } else if (text === 'email') {
-      applicantEmail = String(answer.answer_value)
-    } else if (text.includes('whatsapp')) {
-      applicantPhone = String(answer.answer_value)
-    }
-  }
-  
-  // Create application
-  const { data: application, error: appError } = await supabase
-    .from('applications')
-    .insert({
-      applicant_name: applicantName,
-      applicant_email: applicantEmail,
-      applicant_phone: applicantPhone,
-      status: 'pending',
-      submitted_at: new Date().toISOString()
-    })
-    .select()
-    .single()
-  
-  if (appError) throw appError
-  
-  // Create answers
-  const answersToInsert = answers.map(a => ({
-    application_id: application.id,
-    question_id: a.question_id,
-    answer_value: JSON.stringify(a.answer_value),
-    question_text_snapshot: a.question_text_snapshot,
-    section_title_snapshot: a.section_title_snapshot,
-    question_type_snapshot: a.question_type_snapshot
-  }))
-  
-  const { error: answersError } = await supabase
-    .from('application_answers')
-    .insert(answersToInsert)
-  
-  if (answersError) throw answersError
-  
-  return application
-}
-
-export async function updateApplication(id: string, updates: Partial<Omit<Application, 'id' | 'created_at' | 'updated_at' | 'answers'>>): Promise<Application> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('applications')
-    .update(updates)
-    .eq('id', id)
-    .select()
-    .single()
-  
-  if (error) throw error
-  return data
-}
-
-export async function deleteApplication(id: string): Promise<void> {
-  const supabase = await createClient()
-  const { error } = await supabase
-    .from('applications')
-    .delete()
-    .eq('id', id)
-  
-  if (error) throw error
-}
-
-// Draft application support - saves progress at each section
-export async function createOrUpdateDraftApplication(
-  applicationId: string | null,
-  answers: { question_id: string; answer_value: any; question_text_snapshot: string; section_title_snapshot: string; question_type_snapshot: string }[]
-): Promise<Application> {
-  const supabase = await createClient()
-  
-  // Extract name, email, phone from answers
-  let applicantName: string | null = null
-  let applicantEmail: string | null = null
-  let applicantPhone: string | null = null
-  
-  for (const answer of answers) {
-    const text = answer.question_text_snapshot.toLowerCase()
-    if (text.includes('full name') && answer.answer_value) {
-      applicantName = String(answer.answer_value)
-    } else if (text === 'email' && answer.answer_value) {
-      applicantEmail = String(answer.answer_value)
-    } else if (text.includes('whatsapp') && answer.answer_value) {
-      applicantPhone = String(answer.answer_value)
-    }
-  }
-  
-  let application: Application
-  
-  if (applicationId) {
-    // Update existing application
-    const { data, error } = await supabase
-      .from('applications')
-      .update({
-        applicant_name: applicantName,
-        applicant_email: applicantEmail,
-        applicant_phone: applicantPhone
-      })
-      .eq('id', applicationId)
-      .select()
-      .single()
-    
-    if (error) throw error
-    application = data
-    
-    // Delete existing answers and re-insert (simpler than upsert for JSONB)
-    await supabase
-      .from('application_answers')
-      .delete()
-      .eq('application_id', applicationId)
-  } else {
-    // Create new draft application (no submitted_at means it's a draft)
-    const { data, error } = await supabase
-      .from('applications')
-      .insert({
-        applicant_name: applicantName,
-        applicant_email: applicantEmail,
-        applicant_phone: applicantPhone,
-        status: 'pending',
-        submitted_at: null
-      })
-      .select()
-      .single()
-    
-    if (error) throw error
-    application = data
-  }
-  
-  // Insert answers (only those with values)
-  const answersToInsert = answers
-    .filter(a => a.answer_value !== undefined && a.answer_value !== null && a.answer_value !== '')
-    .map(a => ({
-      application_id: application.id,
-      question_id: a.question_id,
-      answer_value: JSON.stringify(a.answer_value),
-      question_text_snapshot: a.question_text_snapshot,
-      section_title_snapshot: a.section_title_snapshot,
-      question_type_snapshot: a.question_type_snapshot
-    }))
-  
-  if (answersToInsert.length > 0) {
-    const { error: answersError } = await supabase
-      .from('application_answers')
-      .insert(answersToInsert)
-    
-    if (answersError) throw answersError
-  }
-  
-  return application
-}
-
-export async function submitDraftApplication(applicationId: string): Promise<Application> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('applications')
-    .update({
-      submitted_at: new Date().toISOString()
-    })
-    .eq('id', applicationId)
-    .select()
-    .single()
-  
-  if (error) throw error
-  return data
 }
 
 // Weekly Menu Template queries
@@ -1520,11 +1162,11 @@ export async function getWeeklyMealPlanById(id: string): Promise<WeeklyMealPlan 
   return data
 }
 
-// Get diet headcount for residents on a specific date
+// Get diet headcount for guests on a specific date
 export async function getDietHeadcountForDate(date: string): Promise<DietHeadcount> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('residents')
+    .from('guests')
     .select('diet')
     .lte('arrival_date', date)
     .gte('departure_date', date)
@@ -1532,12 +1174,12 @@ export async function getDietHeadcountForDate(date: string): Promise<DietHeadcou
   
   if (error) throw error
   
-  const residents = data || []
+  const guests = data || []
   return {
-    eats_all: residents.filter(r => r.diet === 'eats_all').length,
-    vegetarian: residents.filter(r => r.diet === 'vegetarian').length,
-    vegan: residents.filter(r => r.diet === 'vegan').length,
-    total: residents.length
+    eats_all: guests.filter(r => r.diet === 'eats_all').length,
+    vegetarian: guests.filter(r => r.diet === 'vegetarian').length,
+    vegan: guests.filter(r => r.diet === 'vegan').length,
+    total: guests.length
   }
 }
 
@@ -1741,7 +1383,7 @@ export async function removeRecipeFromMealPlanMeal(id: string): Promise<void> {
   if (error) throw error
 }
 
-// Refresh headcounts from current residents
+// Refresh headcounts from current guests
 export async function refreshMealPlanHeadcounts(planId: string): Promise<void> {
   const supabase = await createClient()
   
@@ -1836,11 +1478,11 @@ export async function toggleRateRuleActive(id: string, isActive: boolean): Promi
   return updateRateRule(id, { is_active: isActive })
 }
 
-// Resident Price Modifier queries
-export async function getResidentPriceModifiers(): Promise<ResidentPriceModifier[]> {
+// Guest Price Modifier queries
+export async function getGuestPriceModifiers(): Promise<GuestPriceModifier[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('resident_price_modifiers')
+    .from('guest_price_modifiers')
     .select('*')
     .order('min_nights', { ascending: true })
   
@@ -1848,10 +1490,10 @@ export async function getResidentPriceModifiers(): Promise<ResidentPriceModifier
   return data || []
 }
 
-export async function getResidentPriceModifierById(id: string): Promise<ResidentPriceModifier | null> {
+export async function getGuestPriceModifierById(id: string): Promise<GuestPriceModifier | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('resident_price_modifiers')
+    .from('guest_price_modifiers')
     .select('*')
     .eq('id', id)
     .single()
@@ -1860,12 +1502,12 @@ export async function getResidentPriceModifierById(id: string): Promise<Resident
   return data
 }
 
-export async function createResidentPriceModifier(
-  modifier: Omit<ResidentPriceModifier, 'id' | 'created_at' | 'updated_at'>
-): Promise<ResidentPriceModifier> {
+export async function createGuestPriceModifier(
+  modifier: Omit<GuestPriceModifier, 'id' | 'created_at' | 'updated_at'>
+): Promise<GuestPriceModifier> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('resident_price_modifiers')
+    .from('guest_price_modifiers')
     .insert(modifier)
     .select()
     .single()
@@ -1874,13 +1516,13 @@ export async function createResidentPriceModifier(
   return data
 }
 
-export async function updateResidentPriceModifier(
+export async function updateGuestPriceModifier(
   id: string,
-  updates: Partial<Omit<ResidentPriceModifier, 'id' | 'created_at' | 'updated_at'>>
-): Promise<ResidentPriceModifier> {
+  updates: Partial<Omit<GuestPriceModifier, 'id' | 'created_at' | 'updated_at'>>
+): Promise<GuestPriceModifier> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('resident_price_modifiers')
+    .from('guest_price_modifiers')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', id)
     .select()
@@ -1890,14 +1532,14 @@ export async function updateResidentPriceModifier(
   return data
 }
 
-export async function toggleResidentPriceModifierActive(id: string, isActive: boolean): Promise<ResidentPriceModifier> {
-  return updateResidentPriceModifier(id, { is_active: isActive })
+export async function toggleGuestPriceModifierActive(id: string, isActive: boolean): Promise<GuestPriceModifier> {
+  return updateGuestPriceModifier(id, { is_active: isActive })
 }
 
-export async function getActiveResidentPriceModifierForNights(nights: number): Promise<ResidentPriceModifier | null> {
+export async function getActiveGuestPriceModifierForNights(nights: number): Promise<GuestPriceModifier | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
-  .from('resident_price_modifiers')
+  .from('guest_price_modifiers')
   .select('*')
   .eq('is_active', true)
   .lte('min_nights', nights)
@@ -1908,14 +1550,14 @@ export async function getActiveResidentPriceModifierForNights(nights: number): P
   return data
 }
 
-// Resident Bill queries
-export async function getResidentBills(): Promise<ResidentBill[]> {
+// Guest Bill queries
+export async function getGuestBills(): Promise<GuestBill[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('resident_bills')
+    .from('guest_bills')
     .select(`
       *,
-      resident:residents(id, name, email)
+      guest:guests(id, name, email)
     `)
     .order('created_at', { ascending: false })
   
@@ -1923,25 +1565,25 @@ export async function getResidentBills(): Promise<ResidentBill[]> {
   return data || []
 }
 
-export async function getResidentBillsByResidentId(residentId: string): Promise<ResidentBill[]> {
+export async function getGuestBillsByGuestId(guestId: string): Promise<GuestBill[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('resident_bills')
+    .from('guest_bills')
     .select('*')
-    .eq('resident_id', residentId)
+    .eq('guest_id', guestId)
     .order('created_at', { ascending: false })
   
   if (error) throw error
   return data || []
 }
 
-export async function getResidentBillById(id: string): Promise<ResidentBill | null> {
+export async function getGuestBillById(id: string): Promise<GuestBill | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('resident_bills')
+    .from('guest_bills')
     .select(`
       *,
-      resident:residents(id, name, email)
+      guest:guests(id, name, email)
     `)
     .eq('id', id)
     .single()
@@ -1950,12 +1592,12 @@ export async function getResidentBillById(id: string): Promise<ResidentBill | nu
   return data
 }
 
-export async function createResidentBill(
-  bill: Omit<ResidentBill, 'id' | 'created_at' | 'updated_at' | 'resident'>
-): Promise<ResidentBill> {
+export async function createGuestBill(
+  bill: Omit<GuestBill, 'id' | 'created_at' | 'updated_at' | 'guest'>
+): Promise<GuestBill> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('resident_bills')
+    .from('guest_bills')
     .insert(bill)
     .select()
     .single()
@@ -1964,13 +1606,13 @@ export async function createResidentBill(
   return data
 }
 
-export async function updateResidentBill(
+export async function updateGuestBill(
   id: string,
-  updates: Partial<Omit<ResidentBill, 'id' | 'created_at' | 'updated_at' | 'resident'>>
-): Promise<ResidentBill> {
+  updates: Partial<Omit<GuestBill, 'id' | 'created_at' | 'updated_at' | 'guest'>>
+): Promise<GuestBill> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('resident_bills')
+    .from('guest_bills')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', id)
     .select()
@@ -1980,10 +1622,10 @@ export async function updateResidentBill(
   return data
 }
 
-export async function deleteResidentBill(id: string): Promise<void> {
+export async function deleteGuestBill(id: string): Promise<void> {
   const supabase = await createClient()
   const { error } = await supabase
-    .from('resident_bills')
+    .from('guest_bills')
     .delete()
     .eq('id', id)
   
@@ -2171,10 +1813,10 @@ export async function bulkUpdateIngredientStock(updates: { id: string; items_in_
   }
 }
 
-export async function getActiveResidentsForDateRange(startDate: string, endDate: string): Promise<number> {
+export async function getActiveGuestsForDateRange(startDate: string, endDate: string): Promise<number> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('residents')
+    .from('guests')
     .select('id')
     .in('status', ['checked_in', 'staying'])
     .lte('arrival_date', endDate)
@@ -2190,7 +1832,7 @@ export async function getMealsWithPrepDateInRange(
   startDate: string, 
   endDate: string,
   maxPrepDayOffset: number = 7
-): Promise<WeeklyMealPlanMeal[]> {
+): Promise<import('@/lib/types').DailyMealPlanMeal[]> {
   const supabase = await createClient()
   
   // Calculate the extended end date to capture meals with prep_day_offset
@@ -2201,10 +1843,10 @@ export async function getMealsWithPrepDateInRange(
   const extendedEndStr = `${extendedEnd.getFullYear()}-${String(extendedEnd.getMonth() + 1).padStart(2, '0')}-${String(extendedEnd.getDate()).padStart(2, '0')}`
   
   const { data, error } = await supabase
-    .from('weekly_meal_plan_meals')
+    .from('daily_meal_plan_meals')
     .select(`
       *,
-      recipes:weekly_meal_plan_recipes(
+      recipes:daily_meal_plan_recipes(
         *,
         recipe:recipes(
           *,

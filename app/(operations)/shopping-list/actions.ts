@@ -2,51 +2,21 @@
 
 import { revalidatePath } from 'next/cache'
 import { 
-  getWeeklyMealPlanWithMealsForShoppingList, 
   updateIngredientStock, 
   bulkUpdateIngredientStock,
   getShoppingRelevantIngredients,
-  getActiveResidentsForDateRange,
+  getActiveGuestsForDateRange,
   getMealsWithPrepDateInRange
 } from '@/lib/db/queries'
 import type { 
   ShoppingListCalculatedItem, 
   ShoppingListResult, 
-  DayOfWeek, 
   Ingredient,
-  WeeklyMealPlanMeal
+  DailyMealPlanMeal
 } from '@/lib/types'
+import { MEAL_TYPES } from '@/lib/types'
 
-const dayOfWeekOrder: DayOfWeek[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
-
-function getDateForDayOfWeek(weekStartDate: string, dayOfWeek: DayOfWeek): string {
-  // Parse the date parts directly to avoid timezone issues
-  const [year, month, day] = weekStartDate.split('-').map(Number)
-  const startDate = new Date(year, month - 1, day)
-  const dayIndex = dayOfWeekOrder.indexOf(dayOfWeek)
-  const targetDate = new Date(startDate)
-  targetDate.setDate(startDate.getDate() + dayIndex)
-  // Format as YYYY-MM-DD without timezone conversion
-  const y = targetDate.getFullYear()
-  const m = String(targetDate.getMonth() + 1).padStart(2, '0')
-  const d = String(targetDate.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
-function getDayOfWeekFromDate(weekStartDate: string, date: string): DayOfWeek | null {
-  // Parse dates directly to avoid timezone issues
-  const [sy, sm, sd] = weekStartDate.split('-').map(Number)
-  const [ty, tm, td] = date.split('-').map(Number)
-  const start = new Date(sy, sm - 1, sd)
-  const target = new Date(ty, tm - 1, td)
-  const diffDays = Math.round((target.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
-  if (diffDays >= 0 && diffDays < 7) {
-    return dayOfWeekOrder[diffDays]
-  }
-  return null
-}
-
-function getMealTotalHeadcount(meal: WeeklyMealPlanMeal): number {
+function getMealTotalHeadcount(meal: DailyMealPlanMeal): number {
   return (meal.headcount_eats_all || 0) + (meal.headcount_vegetarian || 0) + (meal.headcount_vegan || 0)
 }
 
@@ -95,7 +65,6 @@ export async function bulkUpdateIngredientStockAction(
 }
 
 export async function fetchIngredientsForRangeAction(
-  weeklyMealPlanId: string,
   startDate: string,
   endDate: string
 ): Promise<{ 
@@ -227,7 +196,6 @@ export async function fetchIngredientsForRangeAction(
 }
 
 export async function generateShoppingListAction(
-  weeklyMealPlanId: string,
   startDate: string,
   endDate: string
 ): Promise<{ success: boolean; result?: ShoppingListResult; error?: string }> {
@@ -239,8 +207,8 @@ export async function generateShoppingListAction(
     // Fetch shopping-relevant ingredients (per-person and weekly flags)
     const shoppingIngredients = await getShoppingRelevantIngredients()
     
-    // Get fallback resident count
-    const fallbackResidentCount = await getActiveResidentsForDateRange(startDate, endDate)
+    // Get fallback guest count
+    const fallbackGuestCount = await getActiveGuestsForDateRange(startDate, endDate)
 
     // Build a map of ingredient calculations
     const ingredientMap = new Map<string, ShoppingListCalculatedItem>()
@@ -285,8 +253,8 @@ export async function generateShoppingListAction(
     }
 
     // Filter meals where prep_date falls in our shopping range and group by date
-    const mealsByDate = new Map<string, { brunch?: WeeklyMealPlanMeal; dinner?: WeeklyMealPlanMeal }>()
-    const mealsForRecipes: WeeklyMealPlanMeal[] = []
+    const mealsByDate = new Map<string, Partial<Record<DailyMealPlanMeal['meal_type'], DailyMealPlanMeal>>>()
+    const mealsForRecipes: DailyMealPlanMeal[] = []
     
     for (const meal of allMeals) {
       const mealDate = meal.meal_date
@@ -305,11 +273,7 @@ export async function generateShoppingListAction(
           mealsByDate.set(mealDate, {})
         }
         const dateEntry = mealsByDate.get(mealDate)!
-        if (meal.meal_type === 'brunch') {
-          dateEntry.brunch = meal
-        } else if (meal.meal_type === 'dinner') {
-          dateEntry.dinner = meal
-        }
+        dateEntry[meal.meal_type] = meal
       }
     }
 
@@ -343,13 +307,15 @@ export async function generateShoppingListAction(
     // B. Process per-person shopping ingredients
     for (const date of datesInRange) {
       const meals = mealsByDate.get(date) || {}
-      const brunchTotal = meals.brunch ? getMealTotalHeadcount(meals.brunch) : 0
-      const dinnerTotal = meals.dinner ? getMealTotalHeadcount(meals.dinner) : 0
-      
-      // Use max of brunch/dinner, or fallback to resident count
-      let peopleFedThatDay = Math.max(brunchTotal, dinnerTotal)
+      const mealTotals = MEAL_TYPES.map((type) => {
+        const meal = meals[type]
+        return meal ? getMealTotalHeadcount(meal) : 0
+      })
+
+      // Use the busiest meal of the day, or fallback to guest count
+      let peopleFedThatDay = Math.max(0, ...mealTotals)
       if (peopleFedThatDay === 0) {
-        peopleFedThatDay = fallbackResidentCount
+        peopleFedThatDay = fallbackGuestCount
       }
 
       for (const ingredient of shoppingIngredients) {
@@ -396,7 +362,6 @@ export async function generateShoppingListAction(
     const result: ShoppingListResult = {
       items,
       date_range: { start: startDate, end: endDate },
-      weekly_meal_plan_id: weeklyMealPlanId,
       generated_at: new Date().toISOString()
     }
 

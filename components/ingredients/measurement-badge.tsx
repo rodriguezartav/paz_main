@@ -3,9 +3,7 @@ import type { Measurement } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const measurementConfig: Record<Measurement, { label: string }> = {
-  kg: { label: 'kg' },
   g: { label: 'g' },
-  l: { label: 'l' },
   ml: { label: 'ml' },
   unit: { label: 'unit' },
   tbsp: { label: 'tbsp' }
