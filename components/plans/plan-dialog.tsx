@@ -20,6 +20,7 @@ interface PlanDialogProps {
 
 export function PlanDialog({ plan, category, onClose, onSaved }: PlanDialogProps) {
   const [name, setName] = useState(plan?.name ?? '')
+  const [englishName, setEnglishName] = useState(plan?.english_name ?? '')
   const [description, setDescription] = useState(plan?.description ?? '')
   const [price, setPrice] = useState(plan ? String(plan.default_price) : '')
   const [priceUnit, setPriceUnit] = useState<ReservationProductPriceUnit>(plan?.price_unit ?? 'per_night')
@@ -35,6 +36,7 @@ export function PlanDialog({ plan, category, onClose, onSaved }: PlanDialogProps
     const input = {
       category,
       name,
+      english_name: englishName.trim() || null,
       description: description.trim() || null,
       default_price: Number(price) || 0,
       price_unit: priceUnit,
@@ -54,9 +56,21 @@ export function PlanDialog({ plan, category, onClose, onSaved }: PlanDialogProps
           <DialogTitle>{plan ? `Edit ${plan.name}` : `New ${label}`}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="plan-name">Name</Label>
-            <Input id="plan-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="plan-name">Name</Label>
+              <Input id="plan-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="plan-english-name">English name</Label>
+              <Input
+                id="plan-english-name"
+                value={englishName}
+                onChange={(e) => setEnglishName(e.target.value)}
+                maxLength={120}
+                placeholder="Optional"
+              />
+            </div>
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="plan-description">Description</Label>

@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { MEAL_TYPES } from '@/lib/types'
+import { autoPlanName } from '@/lib/meal-plan-name'
+import { MEAL_SERVICE_TIMES } from '@/lib/meal-times'
 import type {
   DailyMealPlan,
   DailyMenuTemplate,
@@ -243,6 +245,7 @@ export function serializeMealPlan(t: DailyMenuTemplate) {
   return {
     id: t.id,
     name: t.name,
+    english_name: autoPlanName(t.meals, 'en'),
     description: t.description,
     active: t.active,
     meals,
@@ -259,6 +262,7 @@ export function serializeCalendarDay(date: string, plan: DailyMealPlan | null, e
       return [
         mealType,
         {
+          time: MEAL_SERVICE_TIMES[mealType],
           headcount: meal
             ? {
                 eats_all: meal.headcount_eats_all,
@@ -278,7 +282,9 @@ export function serializeCalendarDay(date: string, plan: DailyMealPlan | null, e
     date,
     planned: !!plan,
     plan_id: plan?.id ?? null,
-    meal_plan: plan?.template ? { id: plan.template.id, name: plan.template.name } : null,
+    meal_plan: plan?.template
+      ? { id: plan.template.id, name: plan.template.name, english_name: autoPlanName(plan.meals, 'en') }
+      : null,
     guests: expected?.guests ?? null,
     meals,
   }

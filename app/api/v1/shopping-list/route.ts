@@ -2,11 +2,9 @@ import type { NextRequest } from 'next/server'
 import { apiError, apiJson, apiOptions, isValidDate, requireApiKey, todayInCostaRica } from '@/lib/api/v1'
 import { MAX_CALENDAR_DAYS } from '@/lib/api/meals'
 import { addDays, eachDateInRange } from '@/lib/meal-dates'
-import { generateShoppingList } from '@/lib/shopping-list'
+import { ceilUnit as round, generateShoppingList } from '@/lib/shopping-list'
 
 export const dynamic = 'force-dynamic'
-
-const round = (n: number) => Math.round(n * 100) / 100
 
 export function OPTIONS() {
   return apiOptions()

@@ -11,6 +11,11 @@ import type {
 } from '@/lib/types'
 import { MEAL_TYPES } from '@/lib/types'
 
+// Round up to a whole unit; the epsilon keeps float noise (e.g. 3.0000000001) from adding an extra unit
+export function ceilUnit(n: number): number {
+  return n > 0 ? Math.ceil(n - 1e-9) : 0
+}
+
 export function getMealTotalHeadcount(meal: DailyMealPlanMeal): number {
   return (meal.headcount_eats_all || 0) + (meal.headcount_vegetarian || 0) + (meal.headcount_vegan || 0)
 }
@@ -178,10 +183,20 @@ export async function generateShoppingList(startDate: string, endDate: string): 
 
   const items: ShoppingListCalculatedItem[] = []
   for (const item of ingredientMap.values()) {
-    item.total_needed = item.recipe_amount + item.per_person_amount + item.weekly_amount
-    const shortfall = Math.max(0, item.total_needed - item.items_in_stock)
-    // Subtract a tiny epsilon so float noise (e.g. 3.0000000001) doesn't round up to an extra unit
-    item.final_amount_to_buy = shortfall > 0 ? Math.ceil(shortfall - 1e-9) : 0
+    const totalNeeded = item.recipe_amount + item.per_person_amount + item.weekly_amount
+    const shortfall = Math.max(0, totalNeeded - item.items_in_stock)
+    item.final_amount_to_buy = ceilUnit(shortfall)
+    item.total_needed = ceilUnit(totalNeeded)
+    item.recipe_amount = ceilUnit(item.recipe_amount)
+    item.per_person_amount = ceilUnit(item.per_person_amount)
+    item.weekly_amount = ceilUnit(item.weekly_amount)
+    item.items_in_stock = ceilUnit(item.items_in_stock)
+    item.source_breakdown.recipes = item.source_breakdown.recipes.map((r) => ({ ...r, amount: ceilUnit(r.amount) }))
+    item.source_breakdown.per_person_days = item.source_breakdown.per_person_days.map((d) => ({
+      ...d,
+      amount: ceilUnit(d.amount),
+    }))
+    item.source_breakdown.weekly = ceilUnit(item.source_breakdown.weekly)
     if (item.final_amount_to_buy > 0) items.push(item)
   }
 

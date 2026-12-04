@@ -15,9 +15,7 @@ import { MEAL_TYPES } from '@/lib/types'
 const BASE_BREAKFAST_RECIPE_NAME = 'Desayuno Base'
 import { eachDateInRange } from '@/lib/meal-dates'
 import { autoPlanName } from '@/lib/meal-plan-name'
-
-// Times a guest must be on site to be counted for a meal (HH:MM).
-const MEAL_TIMES: Record<MealType, string> = { breakfast: '08:00', brunch: '10:00', dinner: '18:00' }
+import { MEAL_SERVICE_TIMES as MEAL_TIMES } from '@/lib/meal-times'
 
 const TEMPLATE_SELECT = `
   *,

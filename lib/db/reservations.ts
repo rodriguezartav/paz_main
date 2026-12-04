@@ -48,7 +48,7 @@ export async function getReservationProducts(): Promise<ReservationProduct[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('reservation_products')
-    .select('id, category, code, name, description, default_price, price_unit, is_active, sort_order')
+    .select('id, category, code, name, english_name, description, default_price, price_unit, is_active, sort_order')
     .order('category')
     .order('sort_order')
 
