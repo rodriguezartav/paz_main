@@ -19,8 +19,10 @@ interface RecipeIngredientRowProps {
 
 const measurements: { value: Measurement; label: string }[] = [
   { value: 'kg', label: 'kg' },
-  { value: 'unit', label: 'unit' },
+  { value: 'g', label: 'g' },
+  { value: 'l', label: 'l' },
   { value: 'ml', label: 'ml' },
+  { value: 'unit', label: 'unit' },
   { value: 'tbsp', label: 'tbsp' }
 ]
 
@@ -50,7 +52,7 @@ export function RecipeIngredientRow({
       </Select>
       <Input
         type="number"
-        step="0.1"
+        step="0.01"
         min="0"
         value={amount}
         onChange={(e) => onAmountChange(parseFloat(e.target.value) || 0)}

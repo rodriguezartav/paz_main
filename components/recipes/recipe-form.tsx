@@ -243,9 +243,13 @@ export function RecipeForm({ open, onOpenChange, recipe, ingredients, onSave, is
                     selectedIngredientId={ri.ingredient_id}
                     amount={ri.amount}
                     measurement={ri.measurement}
-                    onIngredientChange={(ingredientId) => 
-                      handleUpdateIngredient(ri.tempId, { ingredient_id: ingredientId })
-                    }
+                    onIngredientChange={(ingredientId) => {
+                      const selected = ingredients.find(i => i.id === ingredientId)
+                      handleUpdateIngredient(ri.tempId, {
+                        ingredient_id: ingredientId,
+                        ...(selected ? { measurement: selected.measurement } : {})
+                      })
+                    }}
                     onAmountChange={(amount) => 
                       handleUpdateIngredient(ri.tempId, { amount })
                     }
