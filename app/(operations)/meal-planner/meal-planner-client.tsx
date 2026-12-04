@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { CalendarRange, Copy, Edit, Moon, MoreHorizontal, Plus, Power, PowerOff, Search, Sun, Trash2 } from 'lucide-react'
 import type { DailyMenuTemplate, MealType } from '@/lib/types'
+import { PlanDetailsSheet } from '@/components/meal-planner/plan-details-sheet'
 import { createTemplateAction, deleteTemplateAction, duplicateTemplateAction, updateTemplateAction } from './actions'
 
 interface MealPlannerClientProps {
@@ -36,6 +37,13 @@ function recipeNames(template: DailyMenuTemplate, mealType: MealType): string[] 
   return (meal?.recipes || []).map(r => r.recipe?.name).filter((n): n is string => !!n)
 }
 
+function mainDishNames(template: DailyMenuTemplate, mealType: MealType): string[] {
+  const recipes = (template.meals?.find(m => m.meal_type === mealType)?.recipes || []).filter(r => r.recipe?.name)
+  const mains = recipes.filter(r => r.recipe?.type === 'main' || r.recipe_role === 'main')
+  const picked = mains.length > 0 ? mains : [...recipes].sort((a, b) => a.order_index - b.order_index).slice(0, 1)
+  return picked.map(r => r.recipe!.name)
+}
+
 export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) {
   const router = useRouter()
   const [templates, setTemplates] = useState(initialTemplates)
@@ -43,6 +51,7 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
   const [showInactive, setShowInactive] = useState(false)
   const [isPending, startTransition] = useTransition()
   const [deleteTarget, setDeleteTarget] = useState<DailyMenuTemplate | null>(null)
+  const [detailsTarget, setDetailsTarget] = useState<DailyMenuTemplate | null>(null)
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -145,25 +154,26 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {visible.map(template => {
-            const brunch = recipeNames(template, 'brunch')
-            const dinner = recipeNames(template, 'dinner')
+            const brunch = mainDishNames(template, 'brunch')
+            const dinner = mainDishNames(template, 'dinner')
             return (
               <li
                 key={template.id}
                 className={`group relative flex items-start gap-2 rounded-md border bg-card p-3 transition-colors hover:border-primary/50 ${template.active ? '' : 'opacity-60'}`}
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <Link
-                    href={`/meal-planner/${template.id}`}
-                    className="text-pretty break-words text-sm font-semibold leading-snug text-foreground after:absolute after:inset-0 focus-visible:outline-none"
+                  <button
+                    type="button"
+                    onClick={() => setDetailsTarget(template)}
+                    className="text-pretty break-words text-left text-sm font-semibold leading-snug text-foreground after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                   >
                     {template.name}
                     {!template.active && <span className="ml-2 text-xs font-normal text-muted-foreground">(inactive)</span>}
-                  </Link>
+                  </button>
                   {([['Brunch', brunch, Sun], ['Dinner', dinner, Moon]] as const).map(([label, names, Icon]) => (
                     <p key={label} className="flex min-w-0 items-start gap-1.5 text-xs leading-snug text-muted-foreground">
                       <Icon className="mt-px h-3.5 w-3.5 shrink-0 text-primary" aria-label={label} />
-                      <span className="break-words">{names.length > 0 ? names.join(', ') : 'No recipes'}</span>
+                      <span className="break-words">{names.length > 0 ? names.join(', ') : 'No main dish'}</span>
                     </p>
                   ))}
                 </div>
@@ -200,6 +210,8 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
           })}
         </ul>
       )}
+
+      <PlanDetailsSheet template={detailsTarget} onOpenChange={open => !open && setDetailsTarget(null)} />
 
       <AlertDialog open={!!deleteTarget} onOpenChange={open => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
