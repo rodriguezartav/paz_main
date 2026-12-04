@@ -7,7 +7,9 @@ import { RecipeCard } from '@/components/recipes/recipe-card'
 import { RecipeForm } from '@/components/recipes/recipe-form'
 import { RecipeDetailPanel } from '@/components/recipes/recipe-detail-panel'
 import type { Recipe, Ingredient, RecipeType, MealType } from '@/lib/types'
-import { Plus } from 'lucide-react'
+import { RecipeList } from '@/components/recipes/recipe-list'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { LayoutGrid, List, Plus } from 'lucide-react'
 import { createRecipeAction, updateRecipeAction } from './actions'
 
 interface RecipesPageClientProps {
@@ -22,6 +24,7 @@ export function RecipesPageClient({ initialRecipes, ingredients }: RecipesPageCl
   const [viewingRecipe, setViewingRecipe] = useState<Recipe | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [view, setView] = useState<'grid' | 'list'>('grid')
   const [formKey, setFormKey] = useState(0) // Key to force form reset
 
   const handleView = (recipe: Recipe) => {
@@ -88,16 +91,38 @@ export function RecipesPageClient({ initialRecipes, ingredients }: RecipesPageCl
         </Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {initialRecipes.map((recipe) => (
-          <RecipeCard 
-            key={recipe.id} 
-            recipe={recipe}
-            onView={handleView}
-            onEdit={handleEdit}
-          />
-        ))}
+      <div className="flex justify-end">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          value={view}
+          onValueChange={(value) => value && setView(value as 'grid' | 'list')}
+          aria-label="Recipe view"
+        >
+          <ToggleGroupItem value="grid" aria-label="Grid view">
+            <LayoutGrid className="h-4 w-4" />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="list" aria-label="List view">
+            <List className="h-4 w-4" />
+          </ToggleGroupItem>
+        </ToggleGroup>
       </div>
+
+      {view === 'list' ? (
+        <RecipeList recipes={initialRecipes} onView={handleView} onEdit={handleEdit} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {initialRecipes.map((recipe) => (
+            <RecipeCard 
+              key={recipe.id} 
+              recipe={recipe}
+              onView={handleView}
+              onEdit={handleEdit}
+            />
+          ))}
+        </div>
+      )}
 
       <RecipeForm
         key={formKey}
