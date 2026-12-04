@@ -294,7 +294,9 @@ export function GuestDetailsPanel({ guest, payment, rooms = [], bills = [] }: Gu
                 <User className="h-5 w-5 text-muted-foreground" />
                 <div>
                   <p className="text-sm text-muted-foreground">Guest Type</p>
-                  <p className="text-card-foreground capitalize">{guest.guest_type || 'resident'}</p>
+                  <p className="text-card-foreground">
+                    {{ resident: 'Long stay', volunteer: 'Volunteer', retreat: 'Retreat' }[guest.guest_type || 'resident']}
+                  </p>
                 </div>
               </div>
               {guest.guest_since && (
