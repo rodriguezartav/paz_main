@@ -11,6 +11,7 @@ import type { Recipe, Ingredient, RecipeIngredient, Measurement } from '@/lib/ty
 import { ArrowLeft, Search, Plus, Minus, X, ChefHat, Check, Trash2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { updateRecipeIngredientsAction } from './actions'
 import { RecipeTypeToggle } from '@/components/recipes/recipe-type-toggle'
+import { DeleteRecipeButton } from '@/components/recipes/delete-recipe-button'
 
 const roundAmount = (value: number) => Math.round(value * 100) / 100
 
@@ -205,6 +206,7 @@ export function RecipeManagerClient({ recipe, allIngredients, allRecipes }: Reci
             <RecipeTypeToggle key={recipe.id} recipeId={recipe.id} type={recipe.type} className="ml-2" />
           </div>
           <div className="flex items-center gap-2">
+            <DeleteRecipeButton recipeId={recipe.id} recipeName={recipe.name} redirectTo="/recipes" />
             <Button 
               onClick={handleSave} 
               disabled={!hasChanges || isPending}

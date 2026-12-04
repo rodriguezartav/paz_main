@@ -234,7 +234,7 @@ export async function removeRecipeFromDailyTemplateMeal(id: string): Promise<voi
   if (assignment) await syncTemplateNameForMeal(assignment.template_meal_id)
 }
 
-export async function syncTemplateNamesForRecipe(recipeId: string): Promise<void> {
+export async function getTemplateIdsForRecipe(recipeId: string): Promise<string[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('daily_menu_template_meal_recipes')
@@ -246,6 +246,15 @@ export async function syncTemplateNamesForRecipe(recipeId: string): Promise<void
     const meals = Array.isArray(row.meal) ? row.meal : row.meal ? [row.meal] : []
     meals.forEach(m => templateIds.add(m.daily_menu_template_id))
   }
+  return [...templateIds]
+}
+
+export async function syncTemplateNamesForRecipe(recipeId: string): Promise<void> {
+  await syncTemplateNames(await getTemplateIdsForRecipe(recipeId))
+}
+
+export async function syncTemplateNames(templateIds: string[]): Promise<void> {
+  const supabase = await createClient()
   for (const id of templateIds) {
     const template = await getDailyMenuTemplateById(id)
     if (!template) continue
