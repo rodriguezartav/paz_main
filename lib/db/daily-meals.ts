@@ -401,6 +401,23 @@ export async function assignTemplateToDate(date: string, templateId: string | nu
   ])
   if (templateId && !template) throw new Error('Template not found')
 
+  const optionIds = [
+    ...new Set(
+      (template?.meals ?? []).flatMap(m =>
+        (m.recipes ?? []).map(r => r.recipe?.vegetarian_option_id).filter((id): id is string => !!id)
+      )
+    ),
+  ]
+  const vegetarianOptions = new Map<string, { id: string; suitable_for_vegan: boolean | null }>()
+  if (optionIds.length) {
+    const { data: options, error: optionsError } = await supabase
+      .from('recipes')
+      .select('id, suitable_for_vegan')
+      .in('id', optionIds)
+    if (optionsError) throw optionsError
+    for (const option of options || []) vegetarianOptions.set(option.id, option)
+  }
+
   await deleteDailyMealPlanByDate(date)
 
   const { data: plan, error } = await supabase
@@ -430,17 +447,48 @@ export async function assignTemplateToDate(date: string, templateId: string | nu
       .single()
     if (mealError) throw mealError
 
-    if (templateMeal?.recipes?.length) {
-      const { error: recipesError } = await supabase.from('daily_meal_plan_recipes').insert(
-        templateMeal.recipes.map(r => ({
+    const templateRecipes = templateMeal?.recipes ?? []
+    const rows: {
+      meal_plan_meal_id: string
+      recipe_id: string
+      recipe_role: string
+      serving_target: string
+      order_index: number
+      notes: string | null
+    }[] = templateRecipes.map(r => ({
+      meal_plan_meal_id: meal.id,
+      recipe_id: r.recipe_id,
+      recipe_role: r.recipe_role,
+      serving_target: r.serving_target,
+      order_index: r.order_index,
+      notes: r.notes,
+    }))
+
+    if (hc.vegetarian > 0) {
+      const present = new Set(rows.map(r => r.recipe_id))
+      let nextIndex = Math.max(-1, ...rows.map(r => r.order_index)) + 1
+      templateRecipes.forEach((r, i) => {
+        const optionId = r.recipe?.vegetarian_option_id
+        if (!optionId || r.recipe?.suitable_for_vegetarian || present.has(optionId)) return
+        present.add(optionId)
+        const coversVegans = !!vegetarianOptions.get(optionId)?.suitable_for_vegan
+        rows.push({
           meal_plan_meal_id: meal.id,
-          recipe_id: r.recipe_id,
-          recipe_role: r.recipe_role,
-          serving_target: r.serving_target,
-          order_index: r.order_index,
-          notes: r.notes,
-        }))
-      )
+          recipe_id: optionId,
+          recipe_role: 'vegetarian_alternative',
+          serving_target: coversVegans ? 'vegetarian_and_vegan' : 'vegetarian',
+          order_index: nextIndex++,
+          notes: `Vegetarian option for ${r.recipe?.name ?? 'main dish'}`,
+        })
+        // Vegetarians now eat the option, so the original only needs cooking for everyone else.
+        if (rows[i].serving_target === 'everyone' && (coversVegans || hc.vegan === 0)) {
+          rows[i].serving_target = 'eats_all'
+        }
+      })
+    }
+
+    if (rows.length) {
+      const { error: recipesError } = await supabase.from('daily_meal_plan_recipes').insert(rows)
       if (recipesError) throw recipesError
     }
   }
@@ -455,7 +503,12 @@ export async function updateDailyPlanMealHeadcounts(
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('daily_meal_plan_meals')
-    .update({ ...headcounts, updated_at: new Date().toISOString() })
+    .update({
+      headcount_eats_all: headcounts.headcount_eats_all,
+      headcount_vegetarian: headcounts.headcount_vegetarian,
+      headcount_vegan: headcounts.headcount_vegan,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', mealId)
     .select()
     .single()

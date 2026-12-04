@@ -112,6 +112,7 @@ export interface Recipe {
   suitable_for_vegetarian?: boolean
   suitable_for_vegan?: boolean
   is_breakfast?: boolean
+  vegetarian_option_id?: string | null
   created_at: string
   updated_at: string
   recipe_ingredients?: RecipeIngredient[]

@@ -202,6 +202,52 @@ from is not changed. Confirm with the user first.
 { "deleted": true, "date": "2026-03-14" }
 \`\`\`
 
+## Shopping list
+
+### GET /shopping-list
+
+Read-only. Calculates what to buy for a date range, exactly like the **Shopping List** page:
+
+- Recipe ingredients for every calendar meal whose prep date (meal date minus \`prep_day_offset\`)
+  falls in the range, multiplied by that meal's headcount.
+- Per-person ingredients for each day in the range (busiest meal of the day, or the guest count if nothing is planned).
+- Weekly ingredients, added once.
+- Minus what is in stock. Only items with \`to_buy > 0\` are returned.
+
+Query params: \`start\` (default today), \`end\` (default start + 6 days), \`breakdown=true\` to include
+where each amount came from. At most 62 days per call.
+
+\`\`\`bash
+curl "${api}/shopping-list?start=2026-03-14&end=2026-03-20" -H "Authorization: Bearer $PAZ_API_KEY"
+\`\`\`
+
+\`\`\`json
+{
+  "start": "2026-03-14",
+  "end": "2026-03-20",
+  "generated_at": "2026-03-13T18:00:00.000Z",
+  "item_count": 1,
+  "items": [
+    {
+      "ingredient_id": "uuid",
+      "name": "Arroz",
+      "type": "grain",
+      "measurement": "g",
+      "recipe_amount": 4800,
+      "per_person_amount": 0,
+      "weekly_amount": 0,
+      "total_needed": 4800,
+      "in_stock": 1000,
+      "to_buy": 3800
+    }
+  ]
+}
+\`\`\`
+
+With \`breakdown=true\`, each item also has
+\`breakdown: { recipes: [{ name, amount }], per_person_days: [{ date, people, amount }], weekly }\`.
+Amounts use the ingredient's \`measurement\` unit.
+
 ## Errors
 
 \`\`\`json

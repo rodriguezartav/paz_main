@@ -34,7 +34,11 @@ interface MealHeadcountEditorProps {
 
 export function MealHeadcountEditor({ mealId, date, label, icon: Icon, initial, fromStays }: MealHeadcountEditorProps) {
   const router = useRouter()
-  const [counts, setCounts] = useState(initial)
+  const [counts, setCounts] = useState<MealCounts>({
+    headcount_eats_all: initial.headcount_eats_all,
+    headcount_vegetarian: initial.headcount_vegetarian,
+    headcount_vegan: initial.headcount_vegan,
+  })
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
