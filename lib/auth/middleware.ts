@@ -10,6 +10,8 @@ const PUBLIC_ROUTES = [
   '/auth/callback',
   '/setup',
   '/developers',
+  '/llms.txt',
+  '/llms-full.txt',
 ]
 
 // Check if path starts with any public route

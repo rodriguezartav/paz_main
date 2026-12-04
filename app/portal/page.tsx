@@ -1,6 +1,9 @@
-import { getPublicActivitiesForNextDays, getMealsWithPrepDateInRange, getUnresolvedShortageReports, getIngredients } from '@/lib/db/queries'
+import { getPublicActivitiesForNextDays, getUnresolvedShortageReports, getIngredients } from '@/lib/db/queries'
+import { getDailyMealPlansInRange } from '@/lib/db/daily-meals'
+import { getNextMealType } from '@/lib/meal-times'
+import { DayMealCarousel } from '@/components/portal/menu/day-meal-carousel'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { UtensilsCrossed, CalendarCheck, Sun, Leaf, Users, BookOpen } from 'lucide-react'
+import { UtensilsCrossed, CalendarCheck, Sun, Leaf, BookOpen } from 'lucide-react'
 import Link from 'next/link'
 import { ShortageReportSection } from './shortage-report-section'
 
@@ -21,7 +24,7 @@ function formatDateYMD(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
-function formatDayLabel(dateStr: string, isToday: boolean, todayStr: string): string {
+function formatDayLabel(dateStr: string, isToday: boolean): string {
   if (isToday) return 'Today'
   const today = getTodayInTimezone()
   const tomorrow = new Date(today)
@@ -41,35 +44,14 @@ export default async function PortalPage() {
   endDateObj.setDate(today.getDate() + 2) // Next 3 days (today + 2)
   const endDate = formatDateYMD(endDateObj)
   
-  const [activities, meals, shortageReports, ingredients] = await Promise.all([
+  const [activities, plans, shortageReports, ingredients] = await Promise.all([
     getPublicActivitiesForNextDays(3),
-    getMealsWithPrepDateInRange(startDate, endDate, 0), // 0 offset since we want served dates, not prep dates
+    getDailyMealPlansInRange(startDate, endDate, { withIngredients: true }),
     getUnresolvedShortageReports(),
     getIngredients(),
   ])
 
-  // Group meals by date
-  const mealsByDate = new Map<string, { brunch?: typeof meals[0], dinner?: typeof meals[0] }>()
-  for (const meal of meals) {
-    if (!meal.meal_date) continue
-    if (!mealsByDate.has(meal.meal_date)) {
-      mealsByDate.set(meal.meal_date, {})
-    }
-    const entry = mealsByDate.get(meal.meal_date)!
-    if (meal.meal_type === 'brunch') entry.brunch = meal
-    if (meal.meal_type === 'dinner') entry.dinner = meal
-  }
-
-  // Generate next 3 days
-  const next3Days: { date: string; isToday: boolean }[] = []
-  for (let i = 0; i < 3; i++) {
-    const d = new Date(today)
-    d.setDate(today.getDate() + i)
-    next3Days.push({
-      date: formatDateYMD(d),
-      isToday: i === 0
-    })
-  }
+  const previewPlan = [...plans].sort((a, b) => a.plan_date.localeCompare(b.plan_date))[0]
 
   const upcomingActivities = activities.slice(0, 3)
 
@@ -91,7 +73,7 @@ export default async function PortalPage() {
       {/* Content Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {/* Next 3 Days Menu */}
-        <Card className="md:col-span-2 lg:col-span-2 border-border">
+        <Card className="min-w-0 md:col-span-2 lg:col-span-2 border-border">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2 text-lg">
@@ -103,64 +85,25 @@ export default async function PortalPage() {
               </Link>
             </div>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {next3Days.map(({ date, isToday }) => {
-                const dayMeals = mealsByDate.get(date)
-                const hasMeals = dayMeals?.brunch || dayMeals?.dinner
-                
-                // Get headcount from brunch or dinner (they should be the same per day)
-                const meal = dayMeals?.brunch || dayMeals?.dinner
-                const eatsAll = meal?.headcount_eats_all || 0
-                const vegetarian = meal?.headcount_vegetarian || 0
-                const vegan = meal?.headcount_vegan || 0
-                const total = eatsAll + vegetarian + vegan
-                
-                return (
-                  <div 
-                    key={date} 
-                    className={`rounded-lg p-3 ${isToday ? 'bg-primary/10 ring-1 ring-primary/20' : 'bg-muted/30'}`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <p className={`text-sm font-medium ${isToday ? 'text-primary' : 'text-foreground'}`}>
-                        {formatDayLabel(date, isToday, todayStr)}
-                      </p>
-                      {total > 0 && (
-                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <Users className="h-3 w-3" />
-                          <span>{total}</span>
-                          <span className="text-muted-foreground/60">
-                            ({eatsAll} all{vegetarian > 0 && `, ${vegetarian} veg`}{vegan > 0 && `, ${vegan} vegan`})
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    {hasMeals ? (
-                      <div className="grid gap-2 md:grid-cols-2">
-                        {/* Brunch */}
-                        <div className="border-l-2 border-primary/30 pl-3">
-                          <p className="text-xs font-medium text-muted-foreground uppercase">Brunch</p>
-                          <p className="text-sm text-foreground">
-                            {dayMeals?.brunch?.recipes?.map(r => r.recipe?.name).filter(Boolean).join(', ') || 'Not planned'}
-                          </p>
-                        </div>
-                        {/* Dinner */}
-                        <div className="border-l-2 border-primary/30 pl-3">
-                          <p className="text-xs font-medium text-muted-foreground uppercase">Dinner</p>
-                          <p className="text-sm text-foreground">
-                            {dayMeals?.dinner?.recipes?.map(r => r.recipe?.name).filter(Boolean).join(', ') || 'Not planned'}
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground italic">
-                        Menu not yet planned
-                      </p>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
+          <CardContent className="flex flex-col gap-3">
+            {previewPlan ? (
+              <>
+                <p className="text-sm font-medium text-paz-green">
+                  {formatDayLabel(previewPlan.plan_date, previewPlan.plan_date === todayStr)}
+                  {previewPlan.template?.name && (
+                    <span className="font-normal text-muted-foreground"> · {previewPlan.template.name}</span>
+                  )}
+                </p>
+                <DayMealCarousel
+                  plan={previewPlan}
+                  nextMeal={previewPlan.plan_date === todayStr ? getNextMealType() : undefined}
+                />
+              </>
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm italic text-muted-foreground">
+                Menu not yet planned
+              </p>
+            )}
           </CardContent>
         </Card>
 
@@ -245,7 +188,8 @@ export default async function PortalPage() {
                 Daily Rhythm
               </h3>
               <ul className="text-sm text-muted-foreground space-y-1">
-                <li>Brunch is served at <strong>10:00 AM</strong></li>
+                <li>Breakfast is served at <strong>7:00 AM</strong></li>
+                <li>Brunch is served at <strong>11:30 AM</strong></li>
                 <li>Dinner is served at <strong>6:00 PM</strong></li>
                 <li>Quiet hours begin at <strong>9:00 PM</strong></li>
               </ul>

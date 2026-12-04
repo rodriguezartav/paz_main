@@ -11,7 +11,9 @@ read rates, get a price quote and create reservations at Paz from another applic
 - CORS: enabled for all origins, but **call the API from the server** (Route Handler / Server Action)
   whenever an API key is involved. Never expose the key in client-side code.
 - This document is always available as markdown at \`${api}/docs\`.
-- Recipes and ingredients have their own API document at \`${api}/recipes/docs\`.
+- Other API documents: recipes \`${api}/recipes/docs\`, meal plans and calendar \`${api}/meals/docs\`,
+  weekly menu \`${api}/menu/docs\`.
+- Index of all docs: \`${baseUrl}/llms.txt\`. Everything in one file: \`${baseUrl}/llms-full.txt\`.
 
 ## Authentication
 

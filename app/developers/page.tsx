@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
-import { buildApiDocs } from '@/lib/api/docs'
+import { DOC_SECTIONS, buildFullDocs } from '@/lib/api/docs-index'
 import { CopyDocsButton } from './copy-docs-button'
 
 export const metadata: Metadata = {
@@ -13,8 +13,8 @@ export default async function DevelopersPage() {
   const proto = h.get('x-forwarded-proto') || 'https'
   const host = h.get('x-forwarded-host') || h.get('host') || 'localhost:3000'
   const baseUrl = `${proto}://${host}`
-  const docs = buildApiDocs(baseUrl)
-  const docsUrl = `${baseUrl}/api/v1/docs`
+  const docs = buildFullDocs(baseUrl)
+  const docsUrl = `${baseUrl}/llms.txt`
 
   return (
     <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-8 px-4 py-12">
@@ -29,19 +29,38 @@ export default async function DevelopersPage() {
         </p>
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted p-4">
           <code className="break-all font-mono text-sm text-foreground">
-            {`Read ${docsUrl} and integrate the Paz Reservations API.`}
+            {`Read ${docsUrl} and integrate the Paz API.`}
           </code>
           <div className="flex flex-wrap gap-3">
             <CopyDocsButton text={docs} />
             <a
-              href="/api/v1/docs"
+              href="/llms-full.txt"
               className="inline-flex items-center rounded-md border border-border px-3 py-2 text-sm text-foreground hover:bg-background"
             >
-              Open raw markdown
+              Open full markdown
             </a>
           </div>
         </div>
       </header>
+
+      <nav aria-label="API documents" className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold text-foreground">All documents</h2>
+        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+          {[
+            { title: 'Index for AI agents (llms.txt)', path: '/llms.txt', summary: 'Links to every document below.' },
+            { title: 'Endpoint index (JSON)', path: '/api/v1', summary: 'Every method and path, and whether it needs a key.' },
+            ...DOC_SECTIONS,
+          ].map((s) => (
+            <li key={s.path} className="flex flex-col gap-1 p-4">
+              <a href={s.path} className="font-medium text-foreground underline-offset-4 hover:underline">
+                {s.title}
+              </a>
+              <code className="break-all font-mono text-xs text-muted-foreground">{s.path}</code>
+              <p className="text-sm leading-relaxed text-muted-foreground">{s.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <section aria-label="Full API documentation">
         <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-6 font-mono text-sm leading-relaxed text-card-foreground">

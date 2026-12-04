@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server'
+import { DOC_SECTIONS } from '@/lib/api/docs-index'
 import { apiJson, apiOptions, getBaseUrl } from '@/lib/api/v1'
 
 export const dynamic = 'force-dynamic'
@@ -8,13 +9,13 @@ export function OPTIONS() {
 }
 
 export function GET(request: NextRequest) {
-  const api = `${getBaseUrl(request)}/api/v1`
+  const base = getBaseUrl(request)
   return apiJson({
     name: 'Paz Reservations API',
     version: 'v1',
-    docs: `${api}/docs`,
-    recipes_docs: `${api}/recipes/docs`,
-    meals_docs: `${api}/meals/docs`,
+    llms_txt: `${base}/llms.txt`,
+    full_docs: `${base}/llms-full.txt`,
+    docs: Object.fromEntries(DOC_SECTIONS.map((s) => [s.key, `${base}${s.path}`])),
     endpoints: [
       { method: 'GET', path: '/recipes', auth: true },
       { method: 'GET', path: '/recipes/{id}', auth: true },
