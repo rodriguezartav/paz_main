@@ -179,7 +179,9 @@ export async function generateShoppingList(startDate: string, endDate: string): 
   const items: ShoppingListCalculatedItem[] = []
   for (const item of ingredientMap.values()) {
     item.total_needed = item.recipe_amount + item.per_person_amount + item.weekly_amount
-    item.final_amount_to_buy = Math.max(0, item.total_needed - item.items_in_stock)
+    const shortfall = Math.max(0, item.total_needed - item.items_in_stock)
+    // Subtract a tiny epsilon so float noise (e.g. 3.0000000001) doesn't round up to an extra unit
+    item.final_amount_to_buy = shortfall > 0 ? Math.ceil(shortfall - 1e-9) : 0
     if (item.final_amount_to_buy > 0) items.push(item)
   }
 
