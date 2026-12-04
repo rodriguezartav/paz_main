@@ -10,6 +10,7 @@ import {
   addRecipeToDailyTemplateMeal,
   removeRecipeFromDailyTemplateMeal,
 } from '@/lib/db/daily-meals'
+import { UNTITLED_PLAN_NAME } from '@/lib/meal-plan-name'
 
 function revalidate(id?: string) {
   revalidatePath('/meal-planner')
@@ -17,11 +18,9 @@ function revalidate(id?: string) {
   if (id) revalidatePath(`/meal-planner/${id}`)
 }
 
-export async function createTemplateAction(name: string, description: string | null) {
-  const trimmed = name.trim()
-  if (!trimmed) return { success: false as const, error: 'Name is required' }
+export async function createTemplateAction() {
   try {
-    const template = await createDailyMenuTemplate({ name: trimmed, description: description?.trim() || null })
+    const template = await createDailyMenuTemplate({ name: UNTITLED_PLAN_NAME, description: null })
     revalidate()
     return { success: true as const, template }
   } catch (error) {

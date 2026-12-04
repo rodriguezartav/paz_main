@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { autoPlanName } from '@/lib/meal-plan-name'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -26,8 +26,8 @@ const PREP_OPTIONS = [
 
 export function TemplateEditorClient({ template: initial, recipes }: TemplateEditorClientProps) {
   const [template, setTemplate] = useState(initial)
-  const [name, setName] = useState(initial.name)
   const [description, setDescription] = useState(initial.description ?? '')
+  const [savedDescription, setSavedDescription] = useState(initial.description)
   const [saved, setSaved] = useState(false)
   const [addingTo, setAddingTo] = useState<DailyMenuTemplateMeal | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -37,8 +37,9 @@ export function TemplateEditorClient({ template: initial, recipes }: TemplateEdi
 
   const saveDetails = () => {
     startTransition(async () => {
-      const result = await updateTemplateAction(template.id, { name: name.trim(), description: description.trim() || null })
+      const result = await updateTemplateAction(template.id, { description: description.trim() || null })
       if (result.success) {
+        setSavedDescription(description.trim() || null)
         setSaved(true)
         setTimeout(() => setSaved(false), 2000)
       }
@@ -75,7 +76,8 @@ export function TemplateEditorClient({ template: initial, recipes }: TemplateEdi
   }
 
   const mealFor = (type: MealType) => template.meals?.find(m => m.meal_type === type)
-  const dirty = name.trim() !== template.name || (description.trim() || null) !== template.description
+  const name = autoPlanName(template.meals)
+  const dirty = (description.trim() || null) !== savedDescription
 
   return (
     <div className="flex flex-col gap-6">
@@ -86,23 +88,19 @@ export function TemplateEditorClient({ template: initial, recipes }: TemplateEdi
           </Link>
         </Button>
         <div className="flex flex-col">
-          <h1 className="text-balance text-2xl font-bold text-foreground">{name || 'Untitled plan'}</h1>
-          <p className="text-sm text-muted-foreground">Daily meal plan</p>
+          <h1 className="text-balance text-2xl font-bold text-foreground">{name}</h1>
+          <p className="text-sm text-muted-foreground">Named automatically from the brunch and dinner main dishes</p>
         </div>
       </div>
 
-      <div className="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-[1fr_2fr_auto] md:items-end">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="tpl-name">Name</Label>
-          <Input id="tpl-name" value={name} onChange={e => setName(e.target.value)} />
-        </div>
+      <div className="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-[1fr_auto] md:items-end">
         <div className="flex flex-col gap-2">
           <Label htmlFor="tpl-desc">Description</Label>
           <Textarea id="tpl-desc" value={description} onChange={e => setDescription(e.target.value)} rows={1} className="min-h-9" />
         </div>
-        <Button onClick={saveDetails} disabled={isPending || !name.trim() || !dirty}>
+        <Button onClick={saveDetails} disabled={isPending || !dirty}>
           {saved ? <Check className="mr-2 h-4 w-4" /> : null}
-          {saved ? 'Saved' : 'Save details'}
+          {saved ? 'Saved' : 'Save description'}
         </Button>
       </div>
 

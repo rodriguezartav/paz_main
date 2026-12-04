@@ -11,6 +11,7 @@ import type {
   WeeklyMenuTemplateMealRecipe,
 } from '@/lib/types'
 import { eachDateInRange } from '@/lib/meal-dates'
+import { autoPlanName } from '@/lib/meal-plan-name'
 
 const MEAL_TYPES: MealType[] = ['brunch', 'dinner']
 
@@ -198,13 +199,39 @@ export async function addRecipeToDailyTemplateMeal(
     .select('*, recipe:recipes (*)')
     .single()
   if (error) throw error
+  await syncTemplateNameForMeal(templateMealId)
   return data
 }
 
 export async function removeRecipeFromDailyTemplateMeal(id: string): Promise<void> {
   const supabase = await createClient()
+  const { data: assignment } = await supabase
+    .from('daily_menu_template_meal_recipes')
+    .select('template_meal_id')
+    .eq('id', id)
+    .single()
   const { error } = await supabase.from('daily_menu_template_meal_recipes').delete().eq('id', id)
   if (error) throw error
+  if (assignment) await syncTemplateNameForMeal(assignment.template_meal_id)
+}
+
+async function syncTemplateNameForMeal(templateMealId: string): Promise<void> {
+  const supabase = await createClient()
+  const { data: meal } = await supabase
+    .from('daily_menu_template_meals')
+    .select('daily_menu_template_id')
+    .eq('id', templateMealId)
+    .single()
+  if (!meal) return
+  const template = await getDailyMenuTemplateById(meal.daily_menu_template_id)
+  if (!template) return
+  const name = autoPlanName(template.meals)
+  if (name !== template.name) {
+    await supabase
+      .from('daily_menu_templates')
+      .update({ name, updated_at: new Date().toISOString() })
+      .eq('id', template.id)
+  }
 }
 
 // ---------------------------------------------------------------------------

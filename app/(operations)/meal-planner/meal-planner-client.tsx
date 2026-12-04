@@ -3,20 +3,9 @@
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -53,12 +42,7 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
   const [query, setQuery] = useState('')
   const [showInactive, setShowInactive] = useState(false)
   const [isPending, startTransition] = useTransition()
-
-  const [createOpen, setCreateOpen] = useState(false)
-  const [duplicateTarget, setDuplicateTarget] = useState<DailyMenuTemplate | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<DailyMenuTemplate | null>(null)
-  const [formName, setFormName] = useState('')
-  const [formDescription, setFormDescription] = useState('')
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -77,21 +61,16 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
 
   const handleCreate = () => {
     startTransition(async () => {
-      const result = await createTemplateAction(formName, formDescription || null)
-      if (result.success) {
-        setCreateOpen(false)
-        router.push(`/meal-planner/${result.template.id}`)
-      }
+      const result = await createTemplateAction()
+      if (result.success) router.push(`/meal-planner/${result.template.id}`)
     })
   }
 
-  const handleDuplicate = () => {
-    if (!duplicateTarget) return
+  const handleDuplicate = (template: DailyMenuTemplate) => {
     startTransition(async () => {
-      const result = await duplicateTemplateAction(duplicateTarget.id, formName)
+      const result = await duplicateTemplateAction(template.id, `${template.name} (copy)`)
       if (result.success) {
         setTemplates(prev => [...prev, result.template].sort((a, b) => a.name.localeCompare(b.name)))
-        setDuplicateTarget(null)
       }
     })
   }
@@ -122,7 +101,7 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold text-foreground">Daily Meal Plans</h1>
           <p className="text-pretty text-muted-foreground">
-            Build a brunch and dinner menu for a single day, then assign it to any date on the meal calendar.
+            Plans are named after their brunch and dinner main dishes. Assign them to dates on the meal calendar.
           </p>
         </div>
         <div className="flex gap-2">
@@ -132,13 +111,7 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
               Meal Calendar
             </Link>
           </Button>
-          <Button
-            onClick={() => {
-              setFormName('')
-              setFormDescription('')
-              setCreateOpen(true)
-            }}
-          >
+          <Button onClick={handleCreate} disabled={isPending}>
             <Plus className="mr-2 h-4 w-4" />
             New Daily Plan
           </Button>
@@ -170,120 +143,63 @@ export function MealPlannerClient({ initialTemplates }: MealPlannerClientProps) 
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {visible.map(template => {
             const brunch = recipeNames(template, 'brunch')
             const dinner = recipeNames(template, 'dinner')
             return (
-              <Card key={template.id} className={template.active ? 'flex flex-col' : 'flex flex-col opacity-60'}>
-                <CardHeader className="flex flex-row items-start justify-between gap-2 pb-3">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <CardTitle className="truncate text-base">
-                      <Link href={`/meal-planner/${template.id}`} className="hover:underline">
-                        {template.name}
-                      </Link>
-                    </CardTitle>
-                    {template.description && (
-                      <CardDescription className="line-clamp-2">{template.description}</CardDescription>
-                    )}
-                  </div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`Actions for ${template.name}`}>
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem asChild>
-                        <Link href={`/meal-planner/${template.id}`}>
-                          <Edit className="mr-2 h-4 w-4" />
-                          Edit
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setFormName(`${template.name} (copy)`)
-                          setDuplicateTarget(template)
-                        }}
-                      >
-                        <Copy className="mr-2 h-4 w-4" />
-                        Duplicate
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleToggleActive(template)}>
-                        {template.active ? <PowerOff className="mr-2 h-4 w-4" /> : <Power className="mr-2 h-4 w-4" />}
-                        {template.active ? 'Deactivate' : 'Activate'}
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(template)}>
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </CardHeader>
-                <CardContent className="flex flex-1 flex-col gap-3 text-sm">
-                  {([['brunch', brunch, Sun], ['dinner', dinner, Moon]] as const).map(([type, names, Icon]) => (
-                    <div key={type} className="flex items-start gap-2">
-                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                      <div className="flex min-w-0 flex-col">
-                        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{type}</span>
-                        <span className="line-clamp-2 text-foreground">
-                          {names.length > 0 ? names.join(', ') : <span className="text-muted-foreground">No recipes</span>}
-                        </span>
-                      </div>
-                    </div>
+              <li
+                key={template.id}
+                className={`group relative flex items-start gap-2 rounded-md border bg-card p-3 transition-colors hover:border-primary/50 ${template.active ? '' : 'opacity-60'}`}
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <Link
+                    href={`/meal-planner/${template.id}`}
+                    className="truncate text-sm font-semibold text-foreground after:absolute after:inset-0 focus-visible:outline-none"
+                  >
+                    {template.name}
+                    {!template.active && <span className="ml-2 text-xs font-normal text-muted-foreground">(inactive)</span>}
+                  </Link>
+                  {([['Brunch', brunch, Sun], ['Dinner', dinner, Moon]] as const).map(([label, names, Icon]) => (
+                    <p key={label} className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-primary" aria-label={label} />
+                      <span className="truncate">{names.length > 0 ? names.join(', ') : 'No recipes'}</span>
+                    </p>
                   ))}
-                  {!template.active && <Badge variant="outline" className="w-fit">Inactive</Badge>}
-                </CardContent>
-              </Card>
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="relative z-10 h-7 w-7 shrink-0" aria-label={`Actions for ${template.name}`}>
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem asChild>
+                      <Link href={`/meal-planner/${template.id}`}>
+                        <Edit className="mr-2 h-4 w-4" />
+                        Edit
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleDuplicate(template)}>
+                      <Copy className="mr-2 h-4 w-4" />
+                      Duplicate
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleToggleActive(template)}>
+                      {template.active ? <PowerOff className="mr-2 h-4 w-4" /> : <Power className="mr-2 h-4 w-4" />}
+                      {template.active ? 'Deactivate' : 'Activate'}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(template)}>
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
-
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>New daily plan</DialogTitle>
-            <DialogDescription>A daily plan has one brunch and one dinner. You can add recipes next.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-4 py-2">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="plan-name">Name</Label>
-              <Input id="plan-name" value={formName} onChange={e => setFormName(e.target.value)} placeholder="e.g. Tico Day" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="plan-description">Description (optional)</Label>
-              <Textarea id="plan-description" value={formDescription} onChange={e => setFormDescription(e.target.value)} rows={3} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button onClick={handleCreate} disabled={isPending || !formName.trim()}>
-              {isPending ? 'Creating...' : 'Create'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!duplicateTarget} onOpenChange={open => !open && setDuplicateTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Duplicate plan</DialogTitle>
-            <DialogDescription>Copies both meals and all their recipes.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2 py-2">
-            <Label htmlFor="dup-name">New name</Label>
-            <Input id="dup-name" value={formName} onChange={e => setFormName(e.target.value)} />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDuplicateTarget(null)}>Cancel</Button>
-            <Button onClick={handleDuplicate} disabled={isPending || !formName.trim()}>
-              {isPending ? 'Duplicating...' : 'Duplicate'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <AlertDialog open={!!deleteTarget} onOpenChange={open => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
