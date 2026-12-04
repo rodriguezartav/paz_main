@@ -10,6 +10,7 @@ With this API you can **search and read recipes**, **create new recipes**, **edi
 - Base URL: \`${api}\`
 - Format: JSON over HTTPS.
 - This document is always available as markdown at \`${api}/recipes/docs\`.
+- To plan which recipes are served each day (daily meal plans and the meal calendar), see \`${api}/meals/docs\`.
 - Recipe names are usually in **Spanish** (\`name\`), with an optional English name (\`english_name\`).
   Write new recipe names in Spanish and put the English translation in \`english_name\`.
 

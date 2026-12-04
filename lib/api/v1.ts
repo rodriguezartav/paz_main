@@ -5,7 +5,7 @@ export const API_VERSION = 'v1'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key',
   'Access-Control-Max-Age': '86400',
 }
@@ -26,6 +26,7 @@ export type ApiErrorCode =
   | 'NO_RATE_FOUND'
   | 'CONFLICT'
   | 'UNKNOWN_INGREDIENT'
+  | 'UNKNOWN_RECIPE'
   | 'INTERNAL_ERROR'
 
 export function apiError(code: ApiErrorCode, message: string, status: number, details?: unknown) {

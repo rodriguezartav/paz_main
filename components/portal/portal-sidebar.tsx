@@ -21,13 +21,13 @@ export function PortalSidebar() {
       <div className="flex h-full flex-col">
         {/* Logo */}
         <div className="border-b border-border px-6 py-4">
-          <Link href="/portal" className="block">
+          <Link href="/portal" className="block w-fit">
             <Image
               src="/logo.png"
-              alt="Paz Corcovado"
-              width={120}
-              height={36}
-              className="h-auto w-auto max-w-[120px]"
+              alt="Paz Salvaje"
+              width={64}
+              height={61}
+              className="h-auto w-16"
               priority
             />
           </Link>
